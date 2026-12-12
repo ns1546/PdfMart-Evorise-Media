@@ -179,11 +179,9 @@ function Navbar() {
               {pg.title}
             </NavLink>
           ))}
-          {isAuthenticated && (
-            <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1">
-              {settings?.navOrdersText || "📥 My Downloads"}
-            </NavLink>
-          )}
+          <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1">
+            {settings?.navOrdersText || "📥 My Downloads"}
+          </NavLink>
           {user?.role === "admin" && (
             <NavLink
               to="/admin"
@@ -334,15 +332,13 @@ function Navbar() {
               {pg.title}
             </NavLink>
           ))}
-          {isAuthenticated && (
-            <NavLink
-              to="/orders"
-              onClick={() => setMobileNavOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
-            >
-              {settings?.navOrdersText || "📥 My Downloads"}
-            </NavLink>
-          )}
+          <NavLink
+            to="/orders"
+            onClick={() => setMobileNavOpen(false)}
+            className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+          >
+            {settings?.navOrdersText || "📥 My Downloads"}
+          </NavLink>
           {user?.role === "admin" && (
             <NavLink
               to="/admin"

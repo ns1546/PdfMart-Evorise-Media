@@ -13,10 +13,12 @@ import { syncOrderToFirestore } from "../services/firestoreService";
 import { FileText, BookmarkCheck, Tag } from "lucide-react";
 
 const APPLIED_COUPON_KEY = "ecom_applied_coupon";
+const GUEST_ORDERS_KEY = "pdfmart_guest_orders";
+const GUEST_CHECKOUT_KEY = "pdfmart_guest_checkout";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const { cart, fetchCart } = useCart();
+  const { cart, fetchCart, clearCart } = useCart();
   const { user, isAuthenticated, checkAuth } = useAuth();
   const { settings } = useSettings();
   const [loading, setLoading] = useState(false);
@@ -52,12 +54,6 @@ const CheckoutPage = () => {
   }));
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate("/login?redirect=/checkout");
-      toast.info("Please sign in to complete your order");
-      return;
-    }
-
     if (cart.items.length === 0) {
       navigate("/cart");
       return;
@@ -97,6 +93,14 @@ const CheckoutPage = () => {
       if (saved.bkashNumber || saved.phone || user.phone) {
         setSenderNumber(saved.bkashNumber || saved.nagadNumber || saved.phone || user.phone || "");
       }
+    } else {
+      try {
+        const guestSaved = JSON.parse(localStorage.getItem(GUEST_CHECKOUT_KEY) || "null");
+        if (guestSaved) {
+          setFormData((prev) => ({ ...prev, ...guestSaved }));
+          if (guestSaved.senderNumber) setSenderNumber(guestSaved.senderNumber);
+        }
+      } catch {}
     }
   }, [isAuthenticated, cart.items.length, user, navigate, settings?.paymentMode]);
 
@@ -174,7 +178,13 @@ const CheckoutPage = () => {
       };
 
       const isManualMobile = ["bkash", "nagad"].includes(paymentMethod);
+      const orderPayloadItems = (cart.items || []).map((i) => ({
+        productId: i.product?._id || i.productId,
+        quantity: i.quantity || 1,
+      }));
+
       const res = await orderAPI.createOrder({
+        items: orderPayloadItems,
         shippingAddress,
         paymentMethod,
         ...(isManualMobile
@@ -186,27 +196,47 @@ const CheckoutPage = () => {
             }
           : {}),
         couponCode: appliedCoupon?.code || "",
-        saveCheckoutDetails: saveDetails,
+        saveCheckoutDetails: isAuthenticated ? saveDetails : false,
       });
 
       if (res.data?.order) {
-        trackPurchase(res.data.order);
-        syncOrderToFirestore(res.data.order, user);
+        const createdOrder = res.data.order;
+        if (!isAuthenticated) {
+          try {
+            const existingGuest = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || "[]");
+            const nextGuest = [
+              { orderId: createdOrder._id, token: createdOrder.guestAccessToken || "" },
+              ...existingGuest.filter((x) => x.orderId !== createdOrder._id),
+            ];
+            localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(nextGuest));
+            localStorage.setItem(
+              GUEST_CHECKOUT_KEY,
+              JSON.stringify({ ...formData, senderNumber: senderNumber.trim() })
+            );
+          } catch {}
+        }
+
+        trackPurchase(createdOrder);
+        syncOrderToFirestore(createdOrder, user);
         trackFunnelStep("order_completed", {
           customerName: formData.fullName,
           customerEmail: user?.email || "",
           customerPhone: formData.phone,
-          cartValue: res.data.order.totalPrice || totalPrice,
+          cartValue: createdOrder.totalPrice || totalPrice,
           cartItemsCount: cart.items.length,
           cartItemsSummary: cartSummary,
         });
 
         if (paymentMethod === "automated") {
           try {
-            const gwRes = await orderAPI.initAutomatedPayment(res.data.order._id);
+            const gwRes = await orderAPI.initAutomatedPayment(
+              createdOrder._id,
+              createdOrder.guestAccessToken || ""
+            );
             if (gwRes.data?.gatewayUrl) {
               sessionStorage.removeItem(APPLIED_COUPON_KEY);
-              await fetchCart();
+              if (isAuthenticated) await fetchCart();
+              else await clearCart();
               window.location.href = gwRes.data.gatewayUrl;
               return;
             }
@@ -217,9 +247,13 @@ const CheckoutPage = () => {
       }
 
       sessionStorage.removeItem(APPLIED_COUPON_KEY);
-      toast.success("Order placed successfully!");
-      await fetchCart();
-      await checkAuth();
+      toast.success("Order placed! Your downloads & order details are ready.");
+      if (isAuthenticated) {
+        await fetchCart();
+        await checkAuth();
+      } else {
+        await clearCart();
+      }
       navigate("/orders");
     } catch (error) {
       const message = error.response?.data?.message || "Failed to place order";

@@ -3,20 +3,20 @@ import {
   createOrder,
   getMyOrders,
   getOrderById,
+  lookupGuestOrders,
   initAutomatedPayment,
   paymentCallback,
 } from '../controllers/orderController.js';
-import { protect } from '../middleware/auth.js';
+import { protect, optionalProtect } from '../middleware/auth.js';
 
 const router = express.Router();
 
 router.post('/payment-callback/:orderId', paymentCallback);
+router.post('/guest-lookup', lookupGuestOrders);
 
-router.use(protect);
-
-router.post('/', createOrder);
-router.post('/:id/automated-pay', initAutomatedPayment);
-router.get('/', getMyOrders);
-router.get('/:id', getOrderById);
+router.post('/', optionalProtect, createOrder);
+router.post('/:id/automated-pay', optionalProtect, initAutomatedPayment);
+router.get('/', protect, getMyOrders);
+router.get('/:id', optionalProtect, getOrderById);
 
 export default router;

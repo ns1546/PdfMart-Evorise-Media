@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import Order from '../models/Order.js';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
@@ -39,9 +40,28 @@ export const createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Transaction ID (TrxID) is required' });
     }
 
-    // Get user's cart
-    const cart = await Cart.findOne({ user: req.user.id }).populate('items.product');
-    if (!cart || cart.items.length === 0) {
+    // Get cart items (authenticated user DB cart OR guest cart items from request body)
+    let sourceItems = [];
+    let userCartDoc = null;
+    if (req.user) {
+      userCartDoc = await Cart.findOne({ user: req.user.id }).populate('items.product');
+      if (userCartDoc && userCartDoc.items.length > 0) {
+        sourceItems = userCartDoc.items;
+      }
+    }
+    if (sourceItems.length === 0 && Array.isArray(req.body.items) && req.body.items.length > 0) {
+      const productIds = req.body.items.map((i) => i.productId).filter(Boolean);
+      const products = await Product.find({ _id: { $in: productIds } });
+      const prodMap = new Map(products.map((p) => [p._id.toString(), p]));
+      sourceItems = req.body.items
+        .map((i) => ({
+          product: prodMap.get(String(i.productId)),
+          quantity: Math.max(1, parseInt(i.quantity) || 1),
+        }))
+        .filter((i) => i.product);
+    }
+
+    if (sourceItems.length === 0) {
       return res.status(400).json({ message: 'Cart is empty' });
     }
 
@@ -50,7 +70,7 @@ export const createOrder = async (req, res) => {
     const orderItems = [];
 
     // Atomic stock check & decrement per item with rollback protection
-    for (const item of cart.items) {
+    for (const item of sourceItems) {
       const productRef = item.product;
       if (!productRef || !productRef.isActive) {
         throw new Error(`Product ${productRef?.name || 'Unknown'} is no longer available`);
@@ -126,8 +146,14 @@ export const createOrder = async (req, res) => {
     const totalPrice = discountedSubtotal + shippingPrice + taxPrice;
     const netProfit = discountedSubtotal - costTotal;
 
+    const isGuest = !req.user;
+    const guestAccessToken = isGuest ? crypto.randomBytes(16).toString('hex') : '';
+
     const order = await Order.create({
-      user: req.user.id,
+      ...(req.user ? { user: req.user.id } : {}),
+      isGuest,
+      guestEmail: isGuest && req.body.guestEmail ? String(req.body.guestEmail).trim().toLowerCase() : '',
+      guestAccessToken,
       items: orderItems,
       shippingAddress,
       paymentMethod,
@@ -157,40 +183,44 @@ export const createOrder = async (req, res) => {
       isDigitalOnly,
     });
 
-    if (saveCheckoutDetails) {
-      await User.findByIdAndUpdate(req.user.id, {
-        phone: shippingAddress.phone || undefined,
-        address: shippingAddress.address || undefined,
-        lastActiveAt: new Date(),
-        lastOrderAt: new Date(),
-        $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
-        savedCheckout: {
-          fullName: shippingAddress.fullName || '',
-          phone: shippingAddress.phone || '',
-          email: req.user.email || '',
-          address: shippingAddress.address || '',
-          city: shippingAddress.city || '',
-          postalCode: shippingAddress.postalCode || '',
-          country: shippingAddress.country || '',
-          preferredPaymentMethod: paymentMethod,
-          ...(paymentMethod === 'bkash' && manualPayment?.senderNumber
-            ? { bkashNumber: manualPayment.senderNumber.trim() }
-            : {}),
-          ...(paymentMethod === 'nagad' && manualPayment?.senderNumber
-            ? { nagadNumber: manualPayment.senderNumber.trim() }
-            : {}),
-        },
-      });
-    } else {
-      await User.findByIdAndUpdate(req.user.id, {
-        lastActiveAt: new Date(),
-        lastOrderAt: new Date(),
-        $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
-      });
-    }
+    if (req.user) {
+      if (saveCheckoutDetails) {
+        await User.findByIdAndUpdate(req.user.id, {
+          phone: shippingAddress.phone || undefined,
+          address: shippingAddress.address || undefined,
+          lastActiveAt: new Date(),
+          lastOrderAt: new Date(),
+          $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
+          savedCheckout: {
+            fullName: shippingAddress.fullName || '',
+            phone: shippingAddress.phone || '',
+            email: req.user.email || '',
+            address: shippingAddress.address || '',
+            city: shippingAddress.city || '',
+            postalCode: shippingAddress.postalCode || '',
+            country: shippingAddress.country || '',
+            preferredPaymentMethod: paymentMethod,
+            ...(paymentMethod === 'bkash' && manualPayment?.senderNumber
+              ? { bkashNumber: manualPayment.senderNumber.trim() }
+              : {}),
+            ...(paymentMethod === 'nagad' && manualPayment?.senderNumber
+              ? { nagadNumber: manualPayment.senderNumber.trim() }
+              : {}),
+          },
+        });
+      } else {
+        await User.findByIdAndUpdate(req.user.id, {
+          lastActiveAt: new Date(),
+          lastOrderAt: new Date(),
+          $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
+        });
+      }
 
-    cart.items = [];
-    await cart.save();
+      if (userCartDoc) {
+        userCartDoc.items = [];
+        await userCartDoc.save();
+      }
+    }
 
     res.status(201).json({
       success: true,
@@ -236,7 +266,10 @@ export const getOrderById = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    if (order.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    const tokenMatch = req.query.token && order.guestAccessToken && req.query.token === order.guestAccessToken;
+    const ownerMatch = req.user && order.user && order.user.toString() === req.user.id;
+    const isAdmin = req.user && req.user.role === 'admin';
+    if (!tokenMatch && !ownerMatch && !isAdmin) {
       return res.status(403).json({ message: 'Not authorized to view this order' });
     }
 
@@ -252,6 +285,64 @@ export const getOrderById = async (req, res) => {
   }
 };
 
+// @desc    Lookup guest orders by saved browser tokens OR by phone number (+ optional orderId)
+// @route   POST /api/orders/guest-lookup
+// @access  Public
+export const lookupGuestOrders = async (req, res) => {
+  try {
+    const { tokens, phone, orderId } = req.body;
+    const foundOrders = [];
+    const seenIds = new Set();
+
+    if (Array.isArray(tokens) && tokens.length > 0) {
+      const validPairs = tokens.filter((t) => t?.orderId && t?.token);
+      if (validPairs.length > 0) {
+        const docs = await Order.find({
+          _id: { $in: validPairs.map((p) => p.orderId) },
+        }).sort({ createdAt: -1 });
+        for (const doc of docs) {
+          const match = validPairs.find(
+            (p) => String(p.orderId) === doc._id.toString() && p.token === doc.guestAccessToken
+          );
+          if (match && !seenIds.has(doc._id.toString())) {
+            seenIds.add(doc._id.toString());
+            foundOrders.push(doc);
+          }
+        }
+      }
+    }
+
+    if (phone && String(phone).trim().length >= 6) {
+      const cleanDigits = String(phone).replace(/\D/g, '');
+      const tail = cleanDigits.slice(-8);
+      const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const query = {
+        $or: [
+          { 'shippingAddress.phone': regex },
+          { 'manualPayment.senderNumber': regex },
+        ],
+      };
+      if (orderId && String(orderId).trim().length >= 12) {
+        query._id = String(orderId).trim();
+      }
+      const phoneDocs = await Order.find(query).sort({ createdAt: -1 }).limit(30);
+      for (const doc of phoneDocs) {
+        if (!seenIds.has(doc._id.toString())) {
+          seenIds.add(doc._id.toString());
+          foundOrders.push(doc);
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      orders: foundOrders,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Failed to lookup orders' });
+  }
+};
+
 // @desc    Initialize automated payment gateway session for an order
 // @route   POST /api/orders/:id/automated-pay
 // @access  Private
@@ -259,7 +350,10 @@ export const initAutomatedPayment = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
-    if (order.user.toString() !== req.user.id && req.user.role !== 'admin') {
+    const ownerMatch = req.user && order.user && order.user.toString() === req.user.id;
+    const isAdmin = req.user && req.user.role === 'admin';
+    const tokenMatch = req.body.guestAccessToken && order.guestAccessToken && req.body.guestAccessToken === order.guestAccessToken;
+    if (!ownerMatch && !isAdmin && !tokenMatch && !order.isGuest) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 

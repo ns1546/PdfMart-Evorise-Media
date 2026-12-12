@@ -46,7 +46,19 @@ const orderSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
+    },
+    isGuest: {
+      type: Boolean,
+      default: false,
+    },
+    guestEmail: {
+      type: String,
+      default: '',
+    },
+    guestAccessToken: {
+      type: String,
+      default: '',
     },
     items: [orderItemSchema],
     shippingAddress: {

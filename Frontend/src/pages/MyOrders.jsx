@@ -9,12 +9,16 @@ import { Package, Download, FileText, ExternalLink } from "lucide-react";
 import { formatPrice } from "../utils/currency";
 import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload } from "../utils/pdfDownload";
 
+const GUEST_ORDERS_KEY = "pdfmart_guest_orders";
+
 export default function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [sortBy, setSortBy] = useState("createdAt:desc");
+  const [lookupPhone, setLookupPhone] = useState("");
+  const [lookingUp, setLookingUp] = useState(false);
   const { isAuthenticated } = useAuth();
   const { settings } = useSettings();
 
@@ -41,6 +45,8 @@ export default function MyOrders() {
   useEffect(() => {
     if (isAuthenticated) {
       fetchOrders();
+    } else {
+      fetchGuestOrders();
     }
   }, [isAuthenticated]);
 
@@ -48,26 +54,50 @@ export default function MyOrders() {
     setLoading(true);
     try {
       const response = await orderAPI.getMyOrders();
-      setOrders(response.data.orders);
-    } catch (error) {
+      setOrders(response.data.orders || []);
+    } catch {
       toast.error("Failed to load orders");
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isAuthenticated) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center py-12">
-          <p className="text-gray-500 text-lg mb-4">Please login to view your orders</p>
-          <Link to="/login" className="text-red-500 hover:underline">
-            Login
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const fetchGuestOrders = async () => {
+    setLoading(true);
+    try {
+      const tokens = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || "[]");
+      if (Array.isArray(tokens) && tokens.length > 0) {
+        const res = await orderAPI.lookupGuestOrders({ tokens });
+        setOrders(res.data?.orders || []);
+      } else {
+        setOrders([]);
+      }
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGuestPhoneLookup = async (e) => {
+    e.preventDefault();
+    if (!lookupPhone.trim()) return;
+    setLookingUp(true);
+    try {
+      const res = await orderAPI.lookupGuestOrders({ phone: lookupPhone.trim() });
+      const found = res.data?.orders || [];
+      setOrders(found);
+      if (found.length === 0) {
+        toast.info("No orders found for that phone number");
+      } else {
+        toast.success(`Found ${found.length} order(s)!`);
+      }
+    } catch {
+      toast.error("Failed to look up orders");
+    } finally {
+      setLookingUp(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -81,10 +111,46 @@ export default function MyOrders() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <Package className="h-8 w-8 text-red-500" />
-        <h1 className="text-3xl font-bold">My Orders</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="flex items-center gap-3">
+          <Package className="h-8 w-8 text-red-500" />
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold">My Downloads &amp; Orders</h1>
+            {!isAuthenticated && (
+              <p className="text-xs text-gray-500">
+                No account needed — your guest purchases are saved here, or look up by phone number anytime.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
+
+      {!isAuthenticated && (
+        <form
+          onSubmit={handleGuestPhoneLookup}
+          className="mb-6 bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-xs"
+        >
+          <div className="flex-1">
+            <label className="block text-xs font-bold text-gray-700 mb-1">
+              Retrieve Purchased PDFs by Phone / bKash Number
+            </label>
+            <input
+              type="tel"
+              value={lookupPhone}
+              onChange={(e) => setLookupPhone(e.target.value)}
+              placeholder="Enter your order phone or bKash number (e.g. 01XXXXXXXXX)"
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={lookingUp}
+            className="px-5 py-2.5 sm:mt-5 rounded-lg bg-gray-900 hover:bg-black text-white text-sm font-semibold whitespace-nowrap disabled:opacity-50"
+          >
+            {lookingUp ? "Searching..." : "Find My PDFs"}
+          </button>
+        </form>
+      )}
 
       {orders.length === 0 ? (
         <div className="text-center py-12 bg-white rounded-lg border">

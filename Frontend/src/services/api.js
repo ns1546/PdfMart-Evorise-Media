@@ -137,9 +137,11 @@ export const wishlistAPI = {
 // Order API
 export const orderAPI = {
   createOrder: (data) => api.post('/orders', data),
-  initAutomatedPayment: (orderId) => api.post(`/orders/${orderId}/automated-pay`),
+  lookupGuestOrders: (data) => api.post('/orders/guest-lookup', data),
+  initAutomatedPayment: (orderId, guestAccessToken = '') =>
+    api.post(`/orders/${orderId}/automated-pay`, { guestAccessToken }),
   getMyOrders: () => api.get('/orders'),
-  getOrderById: (id) => api.get(`/orders/${id}`),
+  getOrderById: (id, token = '') => api.get(`/orders/${id}${token ? `?token=${encodeURIComponent(token)}` : ''}`),
 };
 
 // Admin API
