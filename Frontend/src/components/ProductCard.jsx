@@ -69,7 +69,7 @@ function ProductCard({ product, variant = "default" }) {
 
   return (
     <div
-      className="relative bg-white rounded-xl border border-gray-200 flex flex-col transition-shadow hover:shadow-lg cursor-pointer w-full max-w-[280px] mx-auto overflow-hidden"
+      className="relative bg-white rounded-xl border border-gray-200 flex flex-col h-full transition-shadow hover:shadow-lg cursor-pointer w-full max-w-[280px] mx-auto overflow-hidden"
     >
       {/* Discount badge */}
       {discount > 0 && (
@@ -141,19 +141,19 @@ function ProductCard({ product, variant = "default" }) {
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between gap-1 mb-2">
+          <div className="flex items-center justify-between gap-1 mb-2 flex-wrap">
             {reviewsEnabled ? (
-              <div className="flex items-center gap-0.5 sm:gap-1 text-yellow-500 text-[11px] sm:text-xs">
+              <div className="flex items-center gap-0.5 text-yellow-500 text-[10px] sm:text-xs whitespace-nowrap">
                 {[...Array(5)].map((_, i) => (
                   <FaStar key={i} className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${i < Math.floor(rating) ? "fill-current" : "text-gray-300"}`} />
                 ))}
-                <span className="text-gray-500 ml-1 text-[11px]">({reviews})</span>
+                <span className="text-gray-500 ml-0.5 text-[10px] sm:text-[11px]">({reviews})</span>
               </div>
             ) : (
               <span />
             )}
             <span
-              className={`text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap flex-shrink-0 ${
                 stock > 0 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"
               }`}
             >
