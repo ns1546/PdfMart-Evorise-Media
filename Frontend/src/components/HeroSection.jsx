@@ -95,47 +95,58 @@ export default function HeroSection() {
   const bannerImage = resolveImageUrl(currentBanner.imageUrl, DEFAULT_BANNER.imageUrl);
 
   return (
-    <section className="w-full max-w-7xl mx-auto mt-3 sm:mt-6 px-0">
+    <section className="w-full max-w-7xl mx-auto mt-2.5 sm:mt-6 px-0">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
-        {/* Left Categories (Below Hero on mobile with quick horizontal pills + button, Left sidebar on desktop) */}
-        <div className="order-2 lg:order-1 lg:col-span-3 bg-white rounded-xl border border-neutral p-3 sm:p-4 lg:p-6">
-          {/* Mobile Quick Horizontal Scrollable Category Strip */}
-          {!loading && categories.length > 0 && (
-            <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2.5 mb-2 border-b border-gray-100" style={{ scrollbarWidth: "none" }}>
-              {categories.slice(0, 10).map((cat) => (
-                <Link
-                  key={cat._id}
-                  to={`/explore?category=${cat.slug}`}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-red-50 hover:text-red-600 text-xs font-semibold text-gray-800 whitespace-nowrap flex-shrink-0 border border-gray-200"
-                >
-                  {cat.icon && cat.icon !== "Package" && <span>{cat.icon}</span>}
-                  <span>{cat.name}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMobileCatOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between lg:hidden py-1 text-left"
-            aria-expanded={mobileCatOpen}
-          >
-            <span className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary-dark" />
-              <span className="font-bold text-base text-gray-800">Shop by Category</span>
-              {!loading && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+        {/* Left Categories (BanglaPdfMart-style compact Categories card on mobile, Left sidebar on desktop) */}
+        <div className="order-2 lg:order-1 lg:col-span-3 bg-white rounded-xl border border-gray-200 p-3 sm:p-4 lg:p-6 shadow-xs">
+          {/* Mobile Categories Card Header + Horizontal Scrollable Strip */}
+          <div className="lg:hidden">
+            <div className="flex items-center justify-between mb-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileCatOpen((prev) => !prev)}
+                className="flex items-center gap-1.5 font-bold text-sm text-gray-900"
+                aria-expanded={mobileCatOpen}
+              >
+                <span>Categories</span>
+                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
                   {categories.length}
                 </span>
-              )}
-            </span>
-            <ChevronDown
-              className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
-                mobileCatOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+                <ChevronDown
+                  className={`h-4 w-4 text-gray-500 transition-transform duration-200 ${
+                    mobileCatOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              <Link
+                to="/explore"
+                className="text-xs font-semibold text-red-600 flex items-center gap-0.5 hover:underline"
+              >
+                <span>View All</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {!loading && categories.length > 0 && !mobileCatOpen && (
+              <div
+                className="flex items-center gap-2 overflow-x-auto pb-1"
+                style={{ scrollbarWidth: "none" }}
+              >
+                {categories.map((cat) => (
+                  <Link
+                    key={cat._id}
+                    to={`/explore?category=${cat.slug}`}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 hover:bg-red-50 border border-gray-200 text-xs font-semibold text-gray-800 whitespace-nowrap flex-shrink-0 shadow-2xs"
+                  >
+                    <span className="w-5 h-5 rounded-md bg-white border border-gray-200 flex items-center justify-center text-xs">
+                      {cat.icon && cat.icon !== "Package" ? cat.icon : "📄"}
+                    </span>
+                    <span>{cat.name}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="hidden lg:flex items-center gap-2 mb-4">
             <Sparkles className="h-5 w-5 text-primary-dark" />
@@ -182,10 +193,10 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Right Hero Banner Slider (Shown first on mobile like mobile shopping apps) */}
+        {/* Right Hero Banner Slider (Wide compact rounded banner on mobile, full slider on desktop) */}
         <div className="order-1 lg:order-2 lg:col-span-9 relative rounded-xl overflow-hidden shadow-md sm:shadow-lg">
           <div 
-            className="relative h-[195px] sm:h-[340px] md:h-[420px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
+            className="relative h-[150px] sm:h-[320px] md:h-[420px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
             style={{
               backgroundImage: `url('${bannerImage}')`
             }}

@@ -149,31 +149,14 @@ export default function Home() {
           </section>
         )}
 
-        {/* BROWSE BY CATEGORY (Collapsible button on mobile, grid on tablet/desktop) */}
+        {/* BROWSE BY CATEGORY (Desktop/Tablet only — mobile already has Categories card right under Hero Banner) */}
         {categories.length > 0 && (
-          <section className="mt-8 sm:mt-10 lg:mt-12">
+          <section className="hidden md:block mt-10 lg:mt-12">
             <SectionHeaderBlock
               label={settings?.categoriesLabel || "PDF Categories"}
               title={settings?.categoriesTitle || "Browse PDF Library"}
             />
-            <div className="md:hidden mb-3">
-              <button
-                type="button"
-                onClick={() => setMobileCategoriesOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-gray-200 shadow-sm font-semibold text-sm text-gray-800 hover:bg-gray-50 transition"
-                aria-expanded={mobileCategoriesOpen}
-              >
-                <span>
-                  {mobileCategoriesOpen ? "Hide PDF Categories" : `Browse All PDF Categories (${categories.length})`}
-                </span>
-                <ChevronDown
-                  className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
-                    mobileCategoriesOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-            </div>
-            <div className={`${mobileCategoriesOpen ? "grid" : "hidden"} md:grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4`}>
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {categories.map((c) => (
                 <CategoryCard key={c._id} label={c.name} icon={c.icon} to={`/explore?category=${c.slug}`} />
               ))}
@@ -183,11 +166,21 @@ export default function Home() {
 
         {/* BEST SELLING */}
         {bestSelling.length > 0 && (
-          <section className="mt-8 sm:mt-10 lg:mt-12">
-            <SectionHeaderBlock
-              label={settings?.bestSellingLabel || "This Month"}
-              title={settings?.bestSellingTitle || "Best Selling Products"}
-            />
+          <section className="mt-6 sm:mt-10 lg:mt-12">
+            <div className="flex items-center justify-between mb-3 sm:mb-4 md:hidden">
+              <h2 className="text-base font-bold text-gray-900">
+                {settings?.bestSellingTitle || "Best Selling PDFs"}
+              </h2>
+              <Link to="/explore?sortBy=rating" className="text-xs font-semibold text-red-600 hover:underline">
+                View All &gt;
+              </Link>
+            </div>
+            <div className="hidden md:block">
+              <SectionHeaderBlock
+                label={settings?.bestSellingLabel || "This Month"}
+                title={settings?.bestSellingTitle || "Best Selling Products"}
+              />
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
               {bestSelling.map((p) => (
                 <Link key={p._id} to={`/product/${p._id}`}>
@@ -205,11 +198,21 @@ export default function Home() {
 
         {/* EXPLORE PRODUCTS */}
         {exploreProducts.length > 0 && (
-          <section className="mt-8 sm:mt-10 lg:mt-12">
-            <SectionHeaderBlock
-              label={settings?.exploreLabel || "Our Products"}
-              title={settings?.exploreTitle || "Explore Our Products"}
-            />
+          <section className="mt-6 sm:mt-10 lg:mt-12">
+            <div className="flex items-center justify-between mb-3 sm:mb-4 md:hidden">
+              <h2 className="text-base font-bold text-gray-900">
+                {settings?.exploreTitle || "Explore Our PDF Collection"}
+              </h2>
+              <Link to="/explore" className="text-xs font-semibold text-red-600 hover:underline">
+                View All &gt;
+              </Link>
+            </div>
+            <div className="hidden md:block">
+              <SectionHeaderBlock
+                label={settings?.exploreLabel || "Our Products"}
+                title={settings?.exploreTitle || "Explore Our Products"}
+              />
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
               {exploreProducts.map((p) => (
                 <Link key={p._id} to={`/product/${p._id}`}>

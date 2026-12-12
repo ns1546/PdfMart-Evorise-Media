@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Heart,
@@ -21,12 +21,19 @@ import { resolveImageUrl } from "../utils/imageUrl";
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const { user, isAuthenticated, logout } = useAuth();
   const { getCartItemCount } = useCart();
   const { wishlist } = useWishlist();
   const { settings, customPages } = useSettings();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -56,7 +63,78 @@ function Navbar() {
 
   return (
     <header className="w-full border-b bg-white sticky top-0 z-40 shadow-xs">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-4 lg:py-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      {/* MOBILE HEADER (< lg): BanglaPdfMart-style centered logo row (hides on scroll) + sticky [Menu] [Search] [Cart] bar */}
+      <div className="lg:hidden px-3 py-2 space-y-2">
+        {!scrolled && (
+          <div className="flex items-center justify-center relative pt-0.5">
+            <Link to="/" className="flex items-center gap-2">
+              {settings?.storeLogoUrl ? (
+                <img
+                  src={resolveImageUrl(settings.storeLogoUrl, "/pdfmart-logo.png")}
+                  alt={settings?.storeName || "PDFMart"}
+                  className="h-9 w-auto object-contain"
+                />
+              ) : (
+                <span className="text-xl font-extrabold tracking-tight text-gray-900">
+                  {settings?.storeName || "PDFMart"}
+                </span>
+              )}
+            </Link>
+            {user?.role === "admin" && (
+              <NavLink
+                to="/admin"
+                className="absolute right-0 px-2.5 py-1 rounded-full bg-gray-900 text-white text-[10px] font-bold"
+              >
+                👑 Admin
+              </NavLink>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((o) => !o)}
+            className="p-2 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 flex-shrink-0"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
+          <form onSubmit={handleSearch} className="relative flex-1 flex items-center">
+            <input
+              type="text"
+              placeholder={settings?.searchPlaceholder || "Search PDFs, books..."}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-full border-2 border-red-500/80 pl-3.5 pr-20 py-1.5 text-sm focus:outline-none focus:border-red-600 bg-white"
+            />
+            <button
+              type="submit"
+              className="absolute right-1 top-1 bottom-1 px-3 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Search</span>
+            </button>
+          </form>
+
+          <NavLink
+            to="/cart"
+            className="p-2 rounded-full border border-gray-200 bg-gray-50 hover:text-red-600 relative transition-colors flex-shrink-0"
+            aria-label="Cart"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {getCartItemCount() > 0 && (
+              <span className="absolute -top-1 -right-1 text-[10px] font-bold bg-red-600 text-white px-1.5 rounded-full min-w-[18px] text-center leading-tight py-0.5">
+                {getCartItemCount()}
+              </span>
+            )}
+          </NavLink>
+        </div>
+      </div>
+
+      {/* DESKTOP HEADER (lg+) */}
+      <div className="hidden lg:flex max-w-7xl mx-auto px-6 lg:px-8 py-4 lg:py-5 items-center justify-between gap-4">
         {/* Left - Logo / Store Name */}
         <Link to="/" className="flex items-center gap-2.5 order-1">
           {settings?.storeLogoUrl ? (
