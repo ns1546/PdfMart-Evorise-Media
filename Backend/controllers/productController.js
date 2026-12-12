@@ -1,5 +1,7 @@
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import Order from '../models/Order.js';
+import SiteSetting from '../models/SiteSetting.js';
 
 // @desc    Get all products with pagination, partial search, and filters
 // @route   GET /api/products
@@ -154,6 +156,11 @@ export const searchProducts = async (req, res) => {
 // @access  Private
 export const addProductReview = async (req, res) => {
   try {
+    const siteSettings = await SiteSetting.findOne();
+    if (siteSettings && siteSettings.enableReviews === false) {
+      return res.status(403).json({ message: 'Customer reviews are currently disabled by Admin' });
+    }
+
     const { rating, comment } = req.body;
     const numericRating = Number(rating);
 
@@ -166,12 +173,19 @@ export const addProductReview = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
+    const hasPurchased = await Order.exists({
+      user: req.user._id,
+      'items.product': product._id,
+      $or: [{ isPaid: true }, { status: 'delivered' }],
+    });
+
     const alreadyReviewed = product.reviewsList.find(
       (r) => r.user?.toString() === req.user._id.toString()
     );
     if (alreadyReviewed) {
       alreadyReviewed.rating = numericRating;
       alreadyReviewed.comment = comment.trim();
+      alreadyReviewed.verifiedPurchase = Boolean(hasPurchased);
       alreadyReviewed.createdAt = new Date();
     } else {
       product.reviewsList.push({
@@ -179,6 +193,7 @@ export const addProductReview = async (req, res) => {
         userName: req.user.name || 'Customer',
         rating: numericRating,
         comment: comment.trim(),
+        verifiedPurchase: Boolean(hasPurchased),
       });
     }
 

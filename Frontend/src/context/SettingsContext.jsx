@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   enableBkash: true,
   enableNagad: true,
   enableCard: false,
+  enableReviews: true,
   bkashNumber: '01841411474',
   nagadNumber: '01841411474',
   requireTrxId: false,

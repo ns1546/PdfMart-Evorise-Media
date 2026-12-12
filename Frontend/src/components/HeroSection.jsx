@@ -40,12 +40,13 @@ const iconMap = {
 };
 
 const DEFAULT_BANNER = {
-  title: "Discover Amazing Products",
-  subtitle: "Shop the latest technology and lifestyle products with exclusive deals and fast delivery",
-  tag: "New Collection",
-  imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop&q=80",
+  title: "Instant Digital PDFs",
+  subtitle: "Curated eBooks, study guides & ready-to-use templates",
+  tag: "PDFMart",
+  imageUrl: "",
   link: "/explore",
-  ctaText: "Shop Now",
+  ctaText: "Browse PDFs",
+  hideTextOverlay: false,
 };
 
 export default function HeroSection() {
@@ -92,7 +93,9 @@ export default function HeroSection() {
   };
 
   const currentBanner = banners[activeSlide] || DEFAULT_BANNER;
-  const bannerImage = resolveImageUrl(currentBanner.imageUrl, DEFAULT_BANNER.imageUrl);
+  const bannerImage = currentBanner.imageUrl
+    ? resolveImageUrl(currentBanner.imageUrl, "")
+    : "";
 
   return (
     <section className="w-full max-w-7xl mx-auto mt-2.5 sm:mt-6 px-0">
@@ -195,40 +198,48 @@ export default function HeroSection() {
 
         {/* Right Hero Banner Slider (Wide compact rounded banner on mobile, full slider on desktop) */}
         <div className="order-1 lg:order-2 lg:col-span-9 relative rounded-xl overflow-hidden shadow-md sm:shadow-lg">
-          <div 
-            className="relative h-[150px] sm:h-[320px] md:h-[420px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
-            style={{
-              backgroundImage: `url('${bannerImage}')`
-            }}
-          >
-            {/* Dark overlay for text visibility */}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/30"></div>
-            
-            {/* Content */}
-            <div className="relative h-full flex items-center p-4 sm:p-6 md:p-8 lg:p-12">
-              <div className="text-white max-w-xl">
-                <div className="flex items-center gap-2 mb-1.5 sm:mb-4">
-                  <div className="w-0.5 sm:w-1 h-5 sm:h-12 bg-white rounded-full"></div>
-                  <span className="text-[10px] sm:text-sm font-semibold uppercase tracking-wider text-white/90">
-                    {currentBanner.tag || "New Collection"}
-                  </span>
+          {currentBanner.hideTextOverlay ? (
+            <Link to={currentBanner.link || "/explore"} className="block">
+              <div
+                className="relative h-[155px] sm:h-[320px] md:h-[420px] lg:h-[500px] bg-cover bg-center bg-gradient-to-br from-slate-900 via-gray-900 to-red-950 transition-all duration-700"
+                style={bannerImage ? { backgroundImage: `url('${bannerImage}')` } : undefined}
+              />
+            </Link>
+          ) : (
+            <div
+              className="relative h-[155px] sm:h-[320px] md:h-[420px] lg:h-[500px] bg-cover bg-center bg-gradient-to-br from-slate-900 via-gray-900 to-red-950 transition-all duration-700"
+              style={bannerImage ? { backgroundImage: `url('${bannerImage}')` } : undefined}
+            >
+              {/* Subtle overlay for text legibility */}
+              <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent"></div>
+
+              {/* Clean, minimal content (no cramped text on mobile) */}
+              <div className="relative h-full flex items-center p-4 sm:p-8 lg:p-12">
+                <div className="text-white max-w-lg">
+                  {currentBanner.tag && (
+                    <span className="inline-block px-2 py-0.5 rounded bg-red-600/90 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white mb-1.5 sm:mb-3">
+                      {currentBanner.tag}
+                    </span>
+                  )}
+                  <h1 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl font-extrabold mb-1.5 sm:mb-3 leading-tight line-clamp-2">
+                    {currentBanner.title}
+                  </h1>
+                  {currentBanner.subtitle && (
+                    <p className="hidden sm:block text-sm md:text-base lg:text-lg mb-5 text-white/90 leading-relaxed line-clamp-2">
+                      {currentBanner.subtitle}
+                    </p>
+                  )}
+                  <Link
+                    to={currentBanner.link || "/explore"}
+                    className="inline-flex items-center gap-1.5 bg-white text-gray-900 px-3.5 sm:px-6 py-1.5 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm hover:bg-gray-100 transition shadow-md"
+                  >
+                    {currentBanner.ctaText || "Browse PDFs"}
+                    <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </Link>
                 </div>
-                <h1 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-1.5 sm:mb-4 leading-tight line-clamp-2">
-                  {currentBanner.title}
-                </h1>
-                <p className="text-xs sm:text-base md:text-lg lg:text-xl mb-3 sm:mb-6 lg:mb-8 text-white/90 leading-snug sm:leading-relaxed line-clamp-2">
-                  {currentBanner.subtitle}
-                </p>
-                <Link
-                  to={currentBanner.link || "/explore"}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-gray-900 px-4 sm:px-8 lg:px-10 py-1.5 sm:py-3 lg:py-4 rounded-lg font-bold text-xs sm:text-base lg:text-lg hover:bg-gray-100 transition-all duration-300 shadow-lg border border-white/30"
-                >
-                  {currentBanner.ctaText || "Shop Now"}
-                  <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
-                </Link>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Carousel Dots */}
           {banners.length > 1 && (

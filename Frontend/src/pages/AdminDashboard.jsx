@@ -184,6 +184,7 @@ export default function AdminDashboard() {
     link: "/explore",
     type: "hero",
     ctaText: "Shop Now",
+    hideTextOverlay: false,
     order: 0,
     isActive: true,
     imageUrl: "",
@@ -736,6 +737,7 @@ export default function AdminDashboard() {
         link: bannerForm.link || "/explore",
         type: bannerForm.type || "hero",
         ctaText: bannerForm.ctaText || "Shop Now",
+        hideTextOverlay: !!bannerForm.hideTextOverlay,
         order: bannerForm.order || 0,
         isActive: bannerForm.isActive,
         imageUrl: finalImageUrl,
@@ -767,6 +769,7 @@ export default function AdminDashboard() {
       link: b.link || "/explore",
       type: b.type || "hero",
       ctaText: b.ctaText || "Shop Now",
+      hideTextOverlay: !!b.hideTextOverlay,
       order: b.order || 0,
       isActive: b.isActive !== undefined ? b.isActive : true,
       imageUrl: b.imageUrl || "",
@@ -2861,6 +2864,16 @@ export default function AdminDashboard() {
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Banner Image File (Upload)
                 </label>
+                <div className="mb-2 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-800">
+                  <strong>Recommended Size:</strong>{" "}
+                  {bannerForm.type === "hero"
+                    ? "1200 × 480 px (2.5:1 wide landscape — fits mobile & desktop cleanly)"
+                    : bannerForm.type === "promo"
+                    ? "1200 × 380 px (3.1:1 wide landscape)"
+                    : bannerForm.type === "new_arrival"
+                    ? "600 × 750 px (Featured left card) or 800 × 400 px (Side cards)"
+                    : "Text-only (no image required)"}
+                </div>
                 <input
                   type="file"
                   accept="image/*"
@@ -2882,17 +2895,31 @@ export default function AdminDashboard() {
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="bannerActive"
-                  checked={bannerForm.isActive}
-                  onChange={(e) => setBannerForm({ ...bannerForm, isActive: e.target.checked })}
-                  className="rounded text-red-500"
-                />
-                <label htmlFor="bannerActive" className="text-xs font-semibold text-gray-700">
-                  Active (Visible on Storefront)
-                </label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="bannerHideOverlay"
+                    checked={!!bannerForm.hideTextOverlay}
+                    onChange={(e) => setBannerForm({ ...bannerForm, hideTextOverlay: e.target.checked })}
+                    className="rounded text-red-500"
+                  />
+                  <label htmlFor="bannerHideOverlay" className="text-xs font-semibold text-gray-700">
+                    Image-Only Banner (Hide Text &amp; Button Overlay — best for pre-designed banners)
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="bannerActive"
+                    checked={bannerForm.isActive}
+                    onChange={(e) => setBannerForm({ ...bannerForm, isActive: e.target.checked })}
+                    className="rounded text-red-500"
+                  />
+                  <label htmlFor="bannerActive" className="text-xs font-semibold text-gray-700">
+                    Active (Visible on Storefront)
+                  </label>
+                </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t">

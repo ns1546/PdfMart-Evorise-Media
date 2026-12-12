@@ -32,6 +32,7 @@ const PUBLIC_CMS_FIELDS = [
   'enableBkash',
   'enableNagad',
   'enableCard',
+  'enableReviews',
   'bkashNumber',
   'nagadNumber',
   'requireTrxId',

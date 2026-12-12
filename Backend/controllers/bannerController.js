@@ -40,7 +40,7 @@ export const getAllBanners = async (req, res) => {
 // @access  Private/Admin
 export const createBanner = async (req, res) => {
   try {
-    const { title, subtitle, tag, link, type, ctaText, isActive, order, imageUrl: bodyImageUrl } = req.body;
+    const { title, subtitle, tag, link, type, ctaText, hideTextOverlay, isActive, order, imageUrl: bodyImageUrl } = req.body;
 
     let imageUrl = bodyImageUrl;
     if (req.file) {
@@ -59,6 +59,7 @@ export const createBanner = async (req, res) => {
       link: link || '/explore',
       type: type || 'hero',
       ctaText: ctaText || 'Shop Now',
+      hideTextOverlay: hideTextOverlay === 'true' || hideTextOverlay === true,
       isActive: isActive !== undefined ? (isActive === 'true' || isActive === true) : true,
       order: order ? parseInt(order) : 0,
     });
@@ -91,6 +92,7 @@ export const updateBanner = async (req, res) => {
     if (link !== undefined) banner.link = link;
     if (type !== undefined) banner.type = type;
     if (ctaText !== undefined) banner.ctaText = ctaText;
+    if (hideTextOverlay !== undefined) banner.hideTextOverlay = hideTextOverlay === 'true' || hideTextOverlay === true;
     if (isActive !== undefined) banner.isActive = isActive === 'true' || isActive === true;
     if (order !== undefined) banner.order = parseInt(order);
 

@@ -81,6 +81,7 @@ const productSchema = new mongoose.Schema(
           userName: { type: String, required: true },
           rating: { type: Number, required: true, min: 1, max: 5 },
           comment: { type: String, required: true },
+          verifiedPurchase: { type: Boolean, default: false },
           createdAt: { type: Date, default: Date.now },
         },
       ],

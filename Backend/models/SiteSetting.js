@@ -39,6 +39,7 @@ const siteSettingSchema = new mongoose.Schema(
     enableBkash: { type: Boolean, default: true },
     enableNagad: { type: Boolean, default: true },
     enableCard: { type: Boolean, default: false },
+    enableReviews: { type: Boolean, default: true },
     bkashNumber: { type: String, default: '01841411474' },
     nagadNumber: { type: String, default: '01841411474' },
     requireTrxId: { type: Boolean, default: false },

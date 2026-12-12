@@ -117,6 +117,22 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
         </button>
       </div>
 
+      {/* Perfect Image Size Guide for Admin */}
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-900 space-y-1.5">
+        <p className="font-bold text-sm">📐 Recommended Image Sizes for Perfect Mobile &amp; Desktop View</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
+          <span>• <strong>Hero Banner:</strong> 1200 × 480 px (2.5:1)</span>
+          <span>• <strong>Middle Promo Banner:</strong> 1200 × 380 px (3.1:1)</span>
+          <span>• <strong>New PDF Release Banner:</strong> 600 × 750 px / 800 × 400 px</span>
+          <span>• <strong>Product / PDF Cover:</strong> 800 × 800 px (1:1 Square)</span>
+          <span>• <strong>Store Logo:</strong> 320 × 90 px (Transparent PNG)</span>
+          <span>• <strong>Favicon:</strong> 64 × 64 px (PNG)</span>
+          <span>• <strong>About Hero Image:</strong> 1000 × 650 px (3:2)</span>
+          <span>• <strong>Custom Home Section:</strong> 800 × 600 px (4:3)</span>
+          <span>• <strong>Team Member Avatar:</strong> 400 × 400 px (1:1 Square)</span>
+        </div>
+      </div>
+
       {/* 1. Branding & Logos */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <h3 className="font-bold text-lg text-gray-900 border-b pb-2">1. Branding, Domain, Concerns &amp; Footer Copyright</h3>
@@ -125,12 +141,26 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
           <TextField label="Domain Name" value={settings.storeDomain} onChange={(v) => updateField("storeDomain", v)} />
           <TextField label="Concern / Mother Company Statement" value={settings.concernBadgeText} onChange={(v) => updateField("concernBadgeText", v)} />
           <TextField label="Store Tagline (Browser Title)" value={settings.storeTagline} onChange={(v) => updateField("storeTagline", v)} />
-          <ImageUploadInput label="Store Logo (Firebase Storage)" value={settings.storeLogoUrl} onChange={(v) => updateField("storeLogoUrl", v)} folder="branding" />
-          <ImageUploadInput label="Favicon (Firebase Storage)" value={settings.storeFaviconUrl} onChange={(v) => updateField("storeFaviconUrl", v)} folder="branding" />
+          <ImageUploadInput label="Store Logo (320×90 px PNG)" value={settings.storeLogoUrl} onChange={(v) => updateField("storeLogoUrl", v)} folder="branding" />
+          <ImageUploadInput label="Favicon (64×64 px PNG)" value={settings.storeFaviconUrl} onChange={(v) => updateField("storeFaviconUrl", v)} folder="branding" />
           <TextField label="Mother Company / Developer Name" value={settings.developerName} onChange={(v) => updateField("developerName", v)} />
           <TextField label="Copyright Text" value={settings.copyrightText} onChange={(v) => updateField("copyrightText", v)} />
           <TextField label="WhatsApp Support URL" value={settings.storeWhatsapp} onChange={(v) => updateField("storeWhatsapp", v)} />
           <TextField label="YouTube Channel URL" value={settings.socialYoutube} onChange={(v) => updateField("socialYoutube", v)} />
+        </div>
+        <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2">
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.enableReviews !== false}
+              onChange={(e) => updateField("enableReviews", e.target.checked)}
+              className="w-4 h-4 accent-red-600"
+            />
+            Enable Authentic Customer Reviews (Text &amp; Star Rating Only — No Image Sharing)
+          </label>
+          <span className="text-xs text-gray-500">
+            Uncheck anytime to hide &amp; deactivate product reviews across the store.
+          </span>
         </div>
       </div>
 

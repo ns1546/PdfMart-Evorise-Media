@@ -13,6 +13,7 @@ const bannerSchema = new mongoose.Schema(
       default: 'hero',
     },
     ctaText: { type: String, default: 'Shop Now' },
+    hideTextOverlay: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
   },

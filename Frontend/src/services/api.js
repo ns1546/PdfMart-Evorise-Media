@@ -150,6 +150,8 @@ export const adminAPI = {
   createProduct: (formData) => api.post('/admin/products', formData),
   updateProduct: (id, formData) => api.put(`/admin/products/${id}`, formData),
   deleteProduct: (id) => api.delete(`/admin/products/${id}`),
+  deleteProductReview: (productId, reviewId) =>
+    api.delete(`/admin/products/${productId}/reviews/${reviewId}`),
   createCategory: (data) => api.post('/admin/categories', data),
   updateCategory: (id, data) => api.put(`/admin/categories/${id}`, data),
   deleteCategory: (id, force = false) => api.delete(`/admin/categories/${id}${force ? '?force=true' : ''}`),

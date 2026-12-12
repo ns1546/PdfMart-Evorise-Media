@@ -294,6 +294,38 @@ export const deleteProduct = async (req, res) => {
   }
 };
 
+// @desc    Delete a customer review from a product (Admin moderation)
+// @route   DELETE /api/admin/products/:productId/reviews/:reviewId
+// @access  Private/Admin
+export const deleteProductReview = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.productId);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    product.reviewsList = (product.reviewsList || []).filter(
+      (r) => r._id.toString() !== req.params.reviewId
+    );
+    const count = product.reviewsList.length;
+    const avgRating =
+      count > 0
+        ? product.reviewsList.reduce((acc, r) => acc + r.rating, 0) / count
+        : 0;
+    product.reviews = count;
+    product.rating = Number(avgRating.toFixed(1));
+    await product.save();
+
+    res.json({
+      success: true,
+      message: 'Review deleted',
+      product,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
 // @desc    Create category
 // @route   POST /api/admin/categories
 // @access  Private/Admin
