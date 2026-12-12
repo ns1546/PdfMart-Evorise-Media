@@ -7,7 +7,7 @@ import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
 import { Package, Download, FileText, ExternalLink } from "lucide-react";
 import { formatPrice } from "../utils/currency";
-import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload } from "../utils/pdfDownload";
+import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 
 const GUEST_ORDERS_KEY = "pdfmart_guest_orders";
 
@@ -99,6 +99,20 @@ export default function MyOrders() {
     }
   };
 
+  const allUnlockedPdfs = useMemo(() => {
+    const list = [];
+    orders.forEach((order) => {
+      if (isOrderPdfUnlocked(order, settings)) {
+        (order.items || []).forEach((item) => {
+          if (item.productType === "digital" && item.digitalFileUrl) {
+            list.push(item);
+          }
+        });
+      }
+    });
+    return list;
+  }, [orders, settings]);
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -123,7 +137,39 @@ export default function MyOrders() {
             )}
           </div>
         </div>
+        {allUnlockedPdfs.length > 0 && (
+          <button
+            type="button"
+            onClick={() => downloadAllPdfs(allUnlockedPdfs)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-sm transition self-start sm:self-auto"
+          >
+            <Download className="w-4 h-4" />
+            Download All PDFs ({allUnlockedPdfs.length})
+          </button>
+        )}
       </div>
+
+      {!isAuthenticated && (
+        <div className="mb-4 bg-red-50 border border-red-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs sm:text-sm text-red-900">
+            <strong>Want to save all your PDFs in a permanent account?</strong> Create a free account or sign in — your guest orders link automatically!
+          </p>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link
+              to="/signup?redirect=/account"
+              className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+            >
+              Create Free Account
+            </Link>
+            <Link
+              to="/login?redirect=/account"
+              className="px-3.5 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 hover:bg-red-100 text-xs font-bold"
+            >
+              Sign In
+            </Link>
+          </div>
+        </div>
+      )}
 
       {!isAuthenticated && (
         <form

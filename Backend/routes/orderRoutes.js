@@ -4,6 +4,7 @@ import {
   getMyOrders,
   getOrderById,
   lookupGuestOrders,
+  claimGuestOrders,
   initAutomatedPayment,
   paymentCallback,
 } from '../controllers/orderController.js';
@@ -15,6 +16,7 @@ router.post('/payment-callback/:orderId', paymentCallback);
 router.post('/guest-lookup', lookupGuestOrders);
 
 router.post('/', optionalProtect, createOrder);
+router.post('/claim-guest', protect, claimGuestOrders);
 router.post('/:id/automated-pay', optionalProtect, initAutomatedPayment);
 router.get('/', protect, getMyOrders);
 router.get('/:id', optionalProtect, getOrderById);

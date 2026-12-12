@@ -8,7 +8,7 @@ import { useSettings } from "../context/SettingsContext";
 import { uploadFileToStorage } from "../services/storageService";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
-import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload } from "../utils/pdfDownload";
+import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 import {
   User,
   Mail,
@@ -413,9 +413,31 @@ export default function Account() {
                 All your purchased PDFs &amp; links are permanently saved here so you can view or re-download anytime.
               </p>
             </div>
-            <Link to="/orders" className="text-xs font-semibold text-red-600 hover:underline">
-              Full Downloads Page →
-            </Link>
+            <div className="flex items-center gap-3">
+              {(() => {
+                const unlockedItems = [];
+                myOrders.forEach((o) => {
+                  if (isOrderPdfUnlocked(o, settings)) {
+                    (o.items || []).forEach((it) => {
+                      if (it.productType === "digital" && it.digitalFileUrl) unlockedItems.push(it);
+                    });
+                  }
+                });
+                return unlockedItems.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => downloadAllPdfs(unlockedItems)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download All ({unlockedItems.length})
+                  </button>
+                ) : null;
+              })()}
+              <Link to="/orders" className="text-xs font-semibold text-red-600 hover:underline">
+                Full Downloads Page →
+              </Link>
+            </div>
           </div>
 
           {ordersLoading ? (

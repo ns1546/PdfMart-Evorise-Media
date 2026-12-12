@@ -343,6 +343,77 @@ export const lookupGuestOrders = async (req, res) => {
   }
 };
 
+// @desc    Claim/attach guest orders to the authenticated user's permanent account
+// @route   POST /api/orders/claim-guest
+// @access  Private
+export const claimGuestOrders = async (req, res) => {
+  try {
+    const { tokens } = req.body;
+    const candidateIds = new Set();
+
+    if (Array.isArray(tokens) && tokens.length > 0) {
+      const validPairs = tokens.filter((t) => t?.orderId && t?.token);
+      if (validPairs.length > 0) {
+        const docs = await Order.find({
+          _id: { $in: validPairs.map((p) => p.orderId) },
+          isGuest: true,
+        });
+        for (const doc of docs) {
+          const match = validPairs.find(
+            (p) => String(p.orderId) === doc._id.toString() && p.token === doc.guestAccessToken
+          );
+          if (match) candidateIds.add(doc._id.toString());
+        }
+      }
+    }
+
+    // Also match guest orders by user's email or phone if available
+    const orFilters = [];
+    if (req.user.email) {
+      orFilters.push({ guestEmail: req.user.email.toLowerCase() });
+    }
+    if (req.user.phone && String(req.user.phone).replace(/\D/g, '').length >= 6) {
+      const tail = String(req.user.phone).replace(/\D/g, '').slice(-8);
+      const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      orFilters.push({ 'shippingAddress.phone': regex });
+      orFilters.push({ 'manualPayment.senderNumber': regex });
+    }
+
+    if (orFilters.length > 0) {
+      const matched = await Order.find({ isGuest: true, $or: orFilters });
+      matched.forEach((d) => candidateIds.add(d._id.toString()));
+    }
+
+    let claimedCount = 0;
+    let claimedAmount = 0;
+    if (candidateIds.size > 0) {
+      const toClaim = await Order.find({
+        _id: { $in: Array.from(candidateIds) },
+        isGuest: true,
+      });
+      for (const ord of toClaim) {
+        ord.user = req.user.id;
+        ord.isGuest = false;
+        await ord.save();
+        claimedCount += 1;
+        claimedAmount += ord.totalPrice || 0;
+      }
+      if (claimedCount > 0) {
+        await User.findByIdAndUpdate(req.user.id, {
+          $inc: { totalOrdersCount: claimedCount, totalSpentAmount: claimedAmount },
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      claimedCount,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Failed to claim guest orders' });
+  }
+};
+
 // @desc    Initialize automated payment gateway session for an order
 // @route   POST /api/orders/:id/automated-pay
 // @access  Private

@@ -138,6 +138,7 @@ export const wishlistAPI = {
 export const orderAPI = {
   createOrder: (data) => api.post('/orders', data),
   lookupGuestOrders: (data) => api.post('/orders/guest-lookup', data),
+  claimGuestOrders: (data) => api.post('/orders/claim-guest', data),
   initAutomatedPayment: (orderId, guestAccessToken = '') =>
     api.post(`/orders/${orderId}/automated-pay`, { guestAccessToken }),
   getMyOrders: () => api.get('/orders'),

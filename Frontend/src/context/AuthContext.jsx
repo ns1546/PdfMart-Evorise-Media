@@ -9,7 +9,7 @@ import {
   onAuthStateChanged,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../config/firebase';
-import { authAPI } from '../services/api';
+import { authAPI, orderAPI } from '../services/api';
 import { syncCustomerToFirestore } from '../services/firestoreService';
 import { toast } from 'react-toastify';
 
@@ -28,6 +28,19 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
+  const claimAnyGuestOrders = async () => {
+    try {
+      const raw = localStorage.getItem('pdfmart_guest_orders');
+      const tokens = raw ? JSON.parse(raw) : [];
+      const res = await orderAPI.claimGuestOrders({ tokens: Array.isArray(tokens) ? tokens : [] });
+      if (res.data?.claimedCount > 0) {
+        localStorage.removeItem('pdfmart_guest_orders');
+      }
+    } catch {
+      // ignore background claim errors
+    }
+  };
+
   const syncFirebaseUserToBackend = async (fbUser, fallbackName) => {
     const response = await authAPI.firebaseSync({
       firebaseUid: fbUser.uid,
@@ -41,6 +54,7 @@ export const AuthProvider = ({ children }) => {
     setUser(backendUser);
     setIsAuthenticated(true);
     syncCustomerToFirestore(backendUser);
+    await claimAnyGuestOrders();
     return backendUser;
   };
 
@@ -130,6 +144,7 @@ export const AuthProvider = ({ children }) => {
           localStorage.setItem('refreshToken', refreshToken);
           setUser(backendUser);
           setIsAuthenticated(true);
+          await claimAnyGuestOrders();
 
           // Try provisioning in Firebase Auth in background if user didn't exist in Firebase
           try {

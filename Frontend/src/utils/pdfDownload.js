@@ -78,3 +78,21 @@ export async function triggerPdfDownload(rawUrl, fileName = "document.pdf") {
     return true;
   }
 }
+
+/**
+ * Download multiple unlocked PDFs sequentially with a short delay so browsers do not block popups.
+ */
+export async function downloadAllPdfs(items = []) {
+  const valid = (items || []).filter((i) => i?.digitalFileUrl);
+  for (let i = 0; i < valid.length; i++) {
+    const item = valid[i];
+    await triggerPdfDownload(
+      item.digitalFileUrl,
+      item.digitalFileName || `${item.name || "document"}.pdf`
+    );
+    if (i < valid.length - 1) {
+      await new Promise((r) => setTimeout(r, 450));
+    }
+  }
+  return valid.length;
+}
