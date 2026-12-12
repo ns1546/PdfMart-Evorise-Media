@@ -6,7 +6,7 @@ import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 export default function StickyCartBar() {
-  const { cart, getCartItemCount, getCartTotal, removeFromCart } = useCart();
+  const { cart, getCartItemCount, removeFromCart } = useCart();
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
 
@@ -26,7 +26,16 @@ export default function StickyCartBar() {
 
   const latestItem = items[items.length - 1];
   const latestProduct = latestItem?.product || latestItem || {};
-  const total = getCartTotal();
+  const total =
+    typeof cart?.total === "number"
+      ? cart.total
+      : items.reduce((sum, item) => {
+          const p = item.product || item;
+          const unitPrice = p.discount
+            ? p.price * (1 - p.discount / 100)
+            : p.price || item.price || 0;
+          return sum + unitPrice * (item.quantity || 1);
+        }, 0);
 
   return (
     <div className="fixed left-0 right-0 bottom-[58px] lg:bottom-4 z-30 px-2 sm:px-4 pointer-events-none">
@@ -71,7 +80,7 @@ export default function StickyCartBar() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeFromCart(p._id || item.productId)}
+                    onClick={() => removeFromCart(item._id || p._id || item.productId)}
                     className="p-1.5 text-gray-400 hover:text-red-600"
                     aria-label="Remove item"
                   >
