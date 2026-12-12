@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   adminAPI,
@@ -878,11 +878,11 @@ export default function AdminDashboard() {
                 Admin Command Center
               </h1>
               <span className="text-[11px] font-bold bg-gray-900 text-white px-2 py-0.5 rounded">
-                Evorise Solutions
+                EvoRise Media
               </span>
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              Platform Developed & Maintained by <strong className="text-red-500">Evorise Solutions</strong> • Full CRUD & Ads Management
+              Platform Developed & Maintained by <strong className="text-red-500">EvoRise Media</strong> • Full CRUD & Ads Management
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -3456,10 +3456,10 @@ export default function AdminDashboard() {
       {/* Admin Panel Footer Attribution */}
       <footer className="mt-12 text-center text-xs text-gray-500 py-6 border-t bg-white">
         <p>
-          © Copyright 2026 <strong className="text-gray-900 font-semibold">Evorise Solutions</strong>. All rights reserved.
+          © Copyright 2026 <strong className="text-gray-900 font-semibold">EvoRise Media</strong>. All rights reserved.
         </p>
         <p className="mt-1 text-gray-400">
-          Enterprise E-Commerce Suite • Designed & Developed by <strong className="text-red-500">Evorise Solutions</strong>
+          Enterprise E-Commerce Suite • Designed & Developed by <strong className="text-red-500">EvoRise Media</strong>
         </p>
       </footer>
     </div>

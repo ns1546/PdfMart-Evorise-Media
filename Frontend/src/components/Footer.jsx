@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp, FaLinkedinIn } from "react-icons/fa";
 import { useSettings } from "../context/SettingsContext";
@@ -195,7 +195,7 @@ function Footer() {
               </a>
             )}
             {settings?.socialLinkedin && (
-              <a href={settings.socialLinkedin} target="_blank" rel="noopener noreferrer" aria-label="EvoRise Solutions" className="hover:text-red-500">
+              <a href={settings.socialLinkedin} target="_blank" rel="noopener noreferrer" aria-label="EvoRise Media" className="hover:text-red-500">
                 <FaLinkedinIn size={18} />
               </a>
             )}

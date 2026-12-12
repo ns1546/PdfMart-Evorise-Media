@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
@@ -146,7 +146,7 @@ async function autoSeedIfNeeded() {
         stock: 999,
         rating: 4.9,
         reviews: 94,
-        brand: 'EvoRise Solutions',
+        brand: 'EvoRise Media',
         productType: 'digital',
         digitalFileName: 'MERN-Firebase-Mastery-eBook.pdf',
         digitalFileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
@@ -245,7 +245,7 @@ async function autoSeedIfNeeded() {
     await Banner.create([
       {
         title: 'Instant Digital PDFs That Level Up Your Skills',
-        subtitle: 'Explore curated eBooks, marketing playbooks, templates & guides from PDFMart — A Concern of EvoRise Media & EvoRise Solutions.',
+        subtitle: 'Explore curated eBooks, marketing playbooks, templates & guides from PDFMart — A Concern of EvoRise Media.',
         tag: 'pdfmart.evorisemedia.com',
         link: '/explore',
         type: 'hero',
@@ -267,16 +267,16 @@ async function autoSeedIfNeeded() {
       }
     ]);
 
-    // 5. Seed Site Settings (PDFMart + EvoRise Media + EvoRise Solutions)
+    // 5. Seed Site Settings (PDFMart + EvoRise Media + EvoRise Media)
     await SiteSetting.create({
       storeName: 'PDFMart',
       storeDomain: 'pdfmart.evorisemedia.com',
       storeLogoUrl: '/pdfmart-logo.png',
       storeFaviconUrl: '/pdfmart-logo.png',
       storeTagline: 'Digital PDF Books, Guides & Templates | A Concern of EvoRise Media',
-      concernBadgeText: 'A Concern of EvoRise Media • Mother Company: EvoRise Solutions (EvoRise Media & PDFHub)',
-      developerName: 'EvoRise Solutions',
-      copyrightText: '© 2026 PDFMart (pdfmart.evorisemedia.com) — A Concern of EvoRise Media & EvoRise Solutions. All rights reserved.',
+      concernBadgeText: 'A Concern of EvoRise Media • A Concern of EvoRise Media',
+      developerName: 'EvoRise Media',
+      copyrightText: '© 2026 PDFMart (pdfmart.evorisemedia.com) — A Concern of EvoRise Media. All rights reserved.',
       storeEmail: 'helloevorisesolutions@gmail.com',
       storePhone: '+880 1607 084155',
       storeWhatsapp: 'https://wa.me/8801607084155',
@@ -289,7 +289,7 @@ async function autoSeedIfNeeded() {
       socialInstagram: 'https://www.instagram.com/evorise.solutions',
       socialYoutube: 'https://youtube.com/@evorisemarketingagency',
       socialLinkedin: 'https://www.facebook.com/EvoRiseSolutions/',
-      announcementText: '🔥 Instant PDF Downloads — Use Code EVORISE10 for 10% OFF | A Concern of EvoRise Media & EvoRise Solutions',
+      announcementText: '🔥 Instant PDF Downloads — Use Code EVORISE10 for 10% OFF | A Concern of EvoRise Media',
       announcementLink: '/explore',
       isAnnouncementActive: true
     });

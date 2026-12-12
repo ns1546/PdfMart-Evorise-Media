@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const siteSettingSchema = new mongoose.Schema(
   {
@@ -9,12 +9,12 @@ const siteSettingSchema = new mongoose.Schema(
     storeFaviconUrl: { type: String, default: '/pdfmart-logo.png' },
     concernBadgeText: {
       type: String,
-      default: 'A Concern of EvoRise Media • Mother Company: EvoRise Solutions (EvoRise Media & PDFHub)',
+      default: 'A Concern of EvoRise Media • A Concern of EvoRise Media',
     },
-    developerName: { type: String, default: 'EvoRise Solutions' },
+    developerName: { type: String, default: 'EvoRise Media' },
     copyrightText: {
       type: String,
-      default: '© 2026 PDFMart (pdfmart.evorisemedia.com) — A Concern of EvoRise Media & EvoRise Solutions. All rights reserved.',
+      default: '© 2026 PDFMart (pdfmart.evorisemedia.com) — A Concern of EvoRise Media. All rights reserved.',
     },
     storeTagline: {
       type: String,
@@ -159,10 +159,10 @@ const siteSettingSchema = new mongoose.Schema(
       ],
       default: [
         {
-          badge: 'Mother Company & Ecosystem',
-          title: 'Powered by EvoRise Solutions',
-          subtitle: 'PDFMart & PDFHub are official concerns of EvoRise Media under EvoRise Solutions.',
-          body: 'Every digital PDF resource, study guide, marketing blueprint, and creative template is curated and verified by our editorial and engineering teams at EvoRise Media & EvoRise Solutions.',
+          badge: 'EvoRise Media Ecosystem',
+          title: 'Powered by EvoRise Media',
+          subtitle: 'PDFMart & PDFHub are official concerns of EvoRise Media .',
+          body: 'Every digital PDF resource, study guide, marketing blueprint, and creative template is curated and verified by our editorial and engineering teams at EvoRise Media.',
           ctaText: 'Explore All PDFs',
           ctaLink: '/explore',
           imageUrl: '',
@@ -192,7 +192,7 @@ const siteSettingSchema = new mongoose.Schema(
         },
         {
           title: 'VERIFIED & SECURE FILES',
-          desc: 'High-resolution PDFs backed by EvoRise Media & EvoRise Solutions.',
+          desc: 'High-resolution PDFs backed by EvoRise Media.',
           icon: 'shield',
         },
       ],
@@ -202,7 +202,7 @@ const siteSettingSchema = new mongoose.Schema(
     service2Title: { type: String, default: '24/7 EVORISE SUPPORT' },
     service2Desc: { type: String, default: 'WhatsApp & Email support: +880 1607 084155' },
     service3Title: { type: String, default: 'VERIFIED DIGITAL FILES' },
-    service3Desc: { type: String, default: 'Curated by EvoRise Media & EvoRise Solutions' },
+    service3Desc: { type: String, default: 'Curated by EvoRise Media' },
 
     // Footer Texts & Dynamic Links
     footerSubscribeTitle: { type: String, default: 'Subscribe' },
@@ -241,12 +241,12 @@ const siteSettingSchema = new mongoose.Schema(
     aboutParagraph2: {
       type: String,
       default:
-        'PDFMart operates as a proud concern of EvoRise Media (evorisemedia.com). Both EvoRise Media and PDFHub are official concerns of our mother company, EvoRise Solutions—delivering trusted digital products, media, and software solutions.',
+        'PDFMart operates as a proud concern of EvoRise Media (evorisemedia.com). Both EvoRise Media and PDFHub are official concerns of our mother company, EvoRise Media—delivering trusted digital products, media, and software solutions.',
     },
     aboutHighlightBox: {
       type: String,
       default:
-        'PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. EvoRise Media & PDFHub operate under mother company EvoRise Solutions.',
+        'PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. EvoRise Media & PDFHub operate by EvoRise Media.',
     },
     aboutImageUrl: {
       type: String,
@@ -276,7 +276,7 @@ const siteSettingSchema = new mongoose.Schema(
       ],
       default: [
         {
-          name: 'EvoRise Solutions',
+          name: 'EvoRise Media',
           role: 'Mother Company (Tech & Digital Infrastructure)',
           img: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=400&q=80',
         },
@@ -304,7 +304,7 @@ const siteSettingSchema = new mongoose.Schema(
     authLoginTitle: { type: String, default: 'Sign in to PDFMart' },
     authLoginSubtitle: { type: String, default: 'Access your purchased PDFs & instant downloads' },
     authSignupTitle: { type: String, default: 'Create your PDFMart account' },
-    authSignupSubtitle: { type: String, default: 'Join PDFMart (A Concern of EvoRise Media & EvoRise Solutions)' },
+    authSignupSubtitle: { type: String, default: 'Join PDFMart (A Concern of EvoRise Media)' },
     authForgotTitle: { type: String, default: 'Reset your password' },
     authForgotSubtitle: { type: String, default: "Enter your email address and we'll send you a password reset link." },
 
@@ -312,17 +312,17 @@ const siteSettingSchema = new mongoose.Schema(
     privacyPolicyContent: {
       type: String,
       default:
-        'PDFMart (pdfmart.evorisemedia.com), a concern of EvoRise Media under mother company EvoRise Solutions, respects your privacy. Your account and purchase details are encrypted via Firebase Authentication and used solely to deliver your digital PDF products and customer support.',
+        'PDFMart (pdfmart.evorisemedia.com), a concern of EvoRise Media by EvoRise Media, respects your privacy. Your account and purchase details are encrypted via Firebase Authentication and used solely to deliver your digital PDF products and customer support.',
     },
     termsOfUseContent: {
       type: String,
       default:
-        'All digital PDF files sold on PDFMart (pdfmart.evorisemedia.com) are licensed for personal or single-buyer use unless explicitly marked with commercial rights. Unauthorized redistribution is prohibited. Operated by EvoRise Media & PDFHub under EvoRise Solutions.',
+        'All digital PDF files sold on PDFMart (pdfmart.evorisemedia.com) are licensed for personal or single-buyer use unless explicitly marked with commercial rights. Unauthorized redistribution is prohibited. Operated by EvoRise Media & PDFHub .',
     },
     faqContent: {
       type: String,
       default:
-        'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Solutions.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email helloevorisesolutions@gmail.com.',
+        'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Media.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email helloevorisesolutions@gmail.com.',
     },
 
     // Facebook / Meta Ads & Pixel Configuration
