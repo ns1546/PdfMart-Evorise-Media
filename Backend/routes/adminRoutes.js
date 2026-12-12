@@ -18,6 +18,7 @@ import {
   updateCustomerNotes,
   updateUserRole,
   adminSetUserPassword,
+  createAdminUser,
   deleteUser,
   getAnalyticsOverview,
 } from '../controllers/adminController.js';
@@ -65,6 +66,7 @@ router.delete('/orders/:id', deleteOrder);
 
 // Users Management & Full Customer 360 Profile
 router.get('/users', getAllUsers);
+router.post('/users/create-admin', createAdminUser);
 router.get('/users/:id/profile', getCustomerProfile);
 router.put('/users/:id/notes', updateCustomerNotes);
 router.put('/users/:id/role', updateUserRole);

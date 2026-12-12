@@ -774,6 +774,54 @@ export const adminSetUserPassword = async (req, res) => {
   }
 };
 
+// @desc    Create a new Admin account directly from Admin Panel
+// @route   POST /api/admin/users/create-admin
+// @access  Private/Admin
+export const createAdminUser = async (req, res) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    if (!name || !name.trim() || !email || !email.trim()) {
+      return res.status(400).json({ message: 'Name and email are required' });
+    }
+    if (!password || password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing) {
+      return res.status(400).json({
+        message: 'An account with this email already exists. Use "Make Admin" on the user row instead.',
+      });
+    }
+
+    const created = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password,
+      lastIssuedPassword: password,
+      phone: (phone || '').trim(),
+      role: 'admin',
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `New Admin (${created.email}) created successfully`,
+      user: {
+        _id: created._id,
+        name: created.name,
+        email: created.email,
+        phone: created.phone,
+        role: created.role,
+        lastIssuedPassword: password,
+        createdAt: created.createdAt,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
 // @desc    Full Profit & Store Analytics Overview
 // @route   GET /api/admin/analytics
 // @access  Private/Admin

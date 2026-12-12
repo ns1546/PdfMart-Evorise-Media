@@ -10,7 +10,10 @@ import {
   couponAPI,
   analyticsAPI,
   pagesAPI,
+  authAPI,
 } from "../services/api";
+import { updatePassword } from "firebase/auth";
+import { auth } from "../config/firebase";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { uploadFileToStorage } from "../services/storageService";
@@ -58,6 +61,12 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [loading, setLoading] = useState(true);
   const { user, loading: authLoading } = useAuth();
+  const [showCreateAdminModal, setShowCreateAdminModal] = useState(false);
+  const [createAdminForm, setCreateAdminForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const [showChangeAdminPassModal, setShowChangeAdminPassModal] = useState(false);
+  const [adminPassForm, setAdminPassForm] = useState({ newPassword: "", confirmPassword: "" });
+  const [changingAdminPass, setChangingAdminPass] = useState(false);
   const { refreshSettings } = useSettings();
   const navigate = useNavigate();
 
@@ -602,6 +611,60 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleCreateAdminSubmit = async (e) => {
+    e.preventDefault();
+    if (!createAdminForm.name.trim() || !createAdminForm.email.trim()) {
+      toast.error("Name and email are required");
+      return;
+    }
+    if (createAdminForm.password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    setCreatingAdmin(true);
+    try {
+      const res = await adminAPI.createAdmin(createAdminForm);
+      toast.success(res.data?.message || "New Admin created!");
+      setShowCreateAdminModal(false);
+      setCreateAdminForm({ name: "", email: "", phone: "", password: "" });
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to create admin");
+    } finally {
+      setCreatingAdmin(false);
+    }
+  };
+
+  const handleChangeOwnPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (adminPassForm.newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    if (adminPassForm.newPassword !== adminPassForm.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    setChangingAdminPass(true);
+    try {
+      if (auth.currentUser) {
+        try {
+          await updatePassword(auth.currentUser, adminPassForm.newPassword);
+        } catch {
+          // Backend password still updates even if Firebase requires recent login
+        }
+      }
+      await authAPI.changePassword(adminPassForm.newPassword);
+      toast.success("Your admin password has been changed!");
+      setShowChangeAdminPassModal(false);
+      setAdminPassForm({ newPassword: "", confirmPassword: "" });
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to change password");
+    } finally {
+      setChangingAdminPass(false);
+    }
+  };
+
   const handleUpdateFunnelStatus = async (id, data) => {
     try {
       await analyticsAPI.updateFunnelStatus(id, data);
@@ -809,7 +872,21 @@ export default function AdminDashboard() {
               Platform Developed & Maintained by <strong className="text-red-500">Evorise Solutions</strong> • Full CRUD & Ads Management
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setShowChangeAdminPassModal(true)}
+              className="text-xs px-3 py-1.5 bg-gray-900 hover:bg-black text-white font-semibold rounded-lg flex items-center gap-1.5 transition"
+            >
+              <KeyRound className="w-3.5 h-3.5" /> Change My Password
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCreateAdminModal(true)}
+              className="text-xs px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg flex items-center gap-1.5 transition"
+            >
+              <Plus className="w-3.5 h-3.5" /> New Admin
+            </button>
             <span className="text-xs px-2.5 py-1 bg-red-100 text-red-700 font-semibold rounded-full flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5" /> Logged in: {user?.email}
             </span>
@@ -1472,12 +1549,28 @@ export default function AdminDashboard() {
           {/* ================= 5. USERS TAB ================= */}
           {!loading && activeTab === "users" && (
             <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">Customers &amp; Staff Accounts (360° CRM)</h2>
                   <p className="text-sm text-gray-500">
                     Total Matching Accounts: {userPagination.total} • Click &quot;Full Profile&quot; for complete purchase history, saved checkout &amp; activity
                   </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowChangeAdminPassModal(true)}
+                    className="px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 flex items-center gap-1.5"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 text-red-500" /> Change My Password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateAdminModal(true)}
+                    className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Create New Admin
+                  </button>
                 </div>
               </div>
 
@@ -2952,6 +3045,153 @@ export default function AdminDashboard() {
                 Reply via Email
               </a>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: CREATE NEW ADMIN ================= */}
+      {showCreateAdminModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Shield className="w-5 h-5 text-red-600" /> Create New Admin
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowCreateAdminModal(false)}
+                className="p-1 text-gray-400 hover:text-gray-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateAdminSubmit} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Admin Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={createAdminForm.name}
+                  onChange={(e) => setCreateAdminForm({ ...createAdminForm, name: e.target.value })}
+                  placeholder="e.g. Co-Admin Name"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Admin Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={createAdminForm.email}
+                  onChange={(e) => setCreateAdminForm({ ...createAdminForm, email: e.target.value })}
+                  placeholder="admin2@evorisemedia.com"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Phone (Optional)</label>
+                <input
+                  type="tel"
+                  value={createAdminForm.phone}
+                  onChange={(e) => setCreateAdminForm({ ...createAdminForm, phone: e.target.value })}
+                  placeholder="01841411474"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Password * (min 6 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={createAdminForm.password}
+                  onChange={(e) => setCreateAdminForm({ ...createAdminForm, password: e.target.value })}
+                  placeholder="Min 6 characters"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateAdminModal(false)}
+                  className="px-4 py-2 rounded-lg border text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingAdmin}
+                  className="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50"
+                >
+                  {creatingAdmin ? "Creating..." : "Create Admin"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: CHANGE MY ADMIN PASSWORD ================= */}
+      {showChangeAdminPassModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-red-600" /> Change My Admin Password
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowChangeAdminPassModal(false)}
+                className="p-1 text-gray-400 hover:text-gray-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleChangeOwnPasswordSubmit} className="mt-4 space-y-3.5">
+              <p className="text-xs text-gray-500">
+                Updating password for <strong>{user?.email}</strong>
+              </p>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">New Password * (min 6 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={adminPassForm.newPassword}
+                  onChange={(e) => setAdminPassForm({ ...adminPassForm, newPassword: e.target.value })}
+                  placeholder="Enter new password"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Confirm New Password *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={adminPassForm.confirmPassword}
+                  onChange={(e) => setAdminPassForm({ ...adminPassForm, confirmPassword: e.target.value })}
+                  placeholder="Re-enter new password"
+                  className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowChangeAdminPassModal(false)}
+                  className="px-4 py-2 rounded-lg border text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={changingAdminPass}
+                  className="px-5 py-2 rounded-lg bg-gray-900 hover:bg-black text-white text-sm font-semibold disabled:opacity-50"
+                >
+                  {changingAdminPass ? "Saving..." : "Update My Password"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

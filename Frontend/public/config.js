@@ -1,3 +1,2 @@
-// Set your free backend API URL here (e.g. from Render.com or Koyeb) after uploading to Hostinger.
-// Example: window.__API_URL__ = "https://pdfmart-api.onrender.com/api";
-window.__API_URL__ = window.__API_URL__ || "";
+// Live Render.com backend API URL for PDFMart (pdfmart.evorisemedia.com)
+window.__API_URL__ = "https://pdfmart-evorise-media.onrender.com/api";

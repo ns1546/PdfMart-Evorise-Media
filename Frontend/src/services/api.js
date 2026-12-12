@@ -161,6 +161,7 @@ export const adminAPI = {
     api.put(`/admin/orders/${id}/verify-payment`, { action, note }),
   deleteOrder: (id) => api.delete(`/admin/orders/${id}`),
   getUsers: (params) => api.get('/admin/users', { params }),
+  createAdmin: (data) => api.post('/admin/users/create-admin', data),
   getCustomerProfile: (id) => api.get(`/admin/users/${id}/profile`),
   updateCustomerNotes: (id, data) => api.put(`/admin/users/${id}/notes`, data),
   updateUserRole: (id, role) => api.put(`/admin/users/${id}/role`, { role }),
