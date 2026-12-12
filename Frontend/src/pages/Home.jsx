@@ -32,34 +32,26 @@ export default function Home() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch categories
-      const categoriesRes = await categoryAPI.getCategories();
-      setCategories(categoriesRes.data.categories);
+      const [categoriesRes, flashRes, bestRes, exploreRes, nrBannerRes] =
+        await Promise.all([
+          categoryAPI.getCategories(),
+          productAPI.getProducts({ limit: 8, sortBy: "discount", sortOrder: "desc" }),
+          productAPI.getProducts({ limit: 4, sortBy: "rating", sortOrder: "desc" }),
+          productAPI.getProducts({ limit: 8 }),
+          bannerAPI.getBanners({ type: "new_arrival" }).catch(() => ({ data: { banners: [] } })),
+        ]);
 
-      // Fetch products with discount (flash deals)
-      const flashRes = await productAPI.getProducts({ limit: 8, sortBy: "discount", sortOrder: "desc" });
-      setFlashDeals(flashRes.data.products.filter(p => p.discount > 0));
-
-      // Fetch best selling (by rating)
-      const bestRes = await productAPI.getProducts({ limit: 4, sortBy: "rating", sortOrder: "desc" });
-      setBestSelling(bestRes.data.products);
-
-      // Fetch explore products
-      const exploreRes = await productAPI.getProducts({ limit: 8 });
-      setExploreProducts(exploreRes.data.products);
-
-      // Fetch admin-controlled New PDF Release banners
-      try {
-        const nrBannerRes = await bannerAPI.getBanners({ type: "new_arrival" });
-        setNewReleaseBanners(nrBannerRes.data?.banners || []);
-      } catch {
-        setNewReleaseBanners([]);
-      }
+      setCategories(categoriesRes.data?.categories || []);
+      setFlashDeals((flashRes.data?.products || []).filter((p) => p.discount > 0));
+      setBestSelling(bestRes.data?.products || []);
+      const exploreList = exploreRes.data?.products || [];
+      setExploreProducts(exploreList);
+      setNewReleaseBanners(nrBannerRes.data?.banners || []);
 
       // Fallback to first products as new arrival if no custom banners exist
-      if (exploreRes.data.products.length > 0) {
-        const tall = exploreRes.data.products[0];
-        const smalls = exploreRes.data.products.slice(1, 4);
+      if (exploreList.length > 0) {
+        const tall = exploreList[0];
+        const smalls = exploreList.slice(1, 4);
         setNewArrival({ tall, smalls });
       }
     } catch (error) {
