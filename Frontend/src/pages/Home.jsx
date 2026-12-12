@@ -14,23 +14,35 @@ import { useSettings } from "../context/SettingsContext";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { toast } from "react-toastify";
 
+const HOME_CACHE_KEY = "pdfmart_home_cache_v1";
+
+function readHomeCache() {
+  try {
+    const raw = localStorage.getItem(HOME_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Home() {
   const { settings } = useSettings();
-  const [categories, setCategories] = useState([]);
-  const [flashDeals, setFlashDeals] = useState([]);
-  const [bestSelling, setBestSelling] = useState([]);
-  const [exploreProducts, setExploreProducts] = useState([]);
-  const [newArrival, setNewArrival] = useState(null);
-  const [newReleaseBanners, setNewReleaseBanners] = useState([]);
+  const initialCache = readHomeCache();
+  const [categories, setCategories] = useState(initialCache?.categories || []);
+  const [flashDeals, setFlashDeals] = useState(initialCache?.flashDeals || []);
+  const [bestSelling, setBestSelling] = useState(initialCache?.bestSelling || []);
+  const [exploreProducts, setExploreProducts] = useState(initialCache?.exploreProducts || []);
+  const [newArrival, setNewArrival] = useState(initialCache?.newArrival || null);
+  const [newReleaseBanners, setNewReleaseBanners] = useState(initialCache?.newReleaseBanners || []);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
 
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    setLoading(true);
+    if (!readHomeCache()) setLoading(true);
     try {
       const [categoriesRes, flashRes, bestRes, exploreRes, nrBannerRes] =
         await Promise.all([
@@ -41,21 +53,41 @@ export default function Home() {
           bannerAPI.getBanners({ type: "new_arrival" }).catch(() => ({ data: { banners: [] } })),
         ]);
 
-      setCategories(categoriesRes.data?.categories || []);
-      setFlashDeals((flashRes.data?.products || []).filter((p) => p.discount > 0));
-      setBestSelling(bestRes.data?.products || []);
+      const nextCategories = categoriesRes.data?.categories || [];
+      const nextFlash = (flashRes.data?.products || []).filter((p) => p.discount > 0);
+      const nextBest = bestRes.data?.products || [];
       const exploreList = exploreRes.data?.products || [];
-      setExploreProducts(exploreList);
-      setNewReleaseBanners(nrBannerRes.data?.banners || []);
+      const nextNrBanners = nrBannerRes.data?.banners || [];
+      const nextNewArrival =
+        exploreList.length > 0
+          ? { tall: exploreList[0], smalls: exploreList.slice(1, 4) }
+          : null;
 
-      // Fallback to first products as new arrival if no custom banners exist
-      if (exploreList.length > 0) {
-        const tall = exploreList[0];
-        const smalls = exploreList.slice(1, 4);
-        setNewArrival({ tall, smalls });
-      }
+      setCategories(nextCategories);
+      setFlashDeals(nextFlash);
+      setBestSelling(nextBest);
+      setExploreProducts(exploreList);
+      setNewReleaseBanners(nextNrBanners);
+      if (nextNewArrival) setNewArrival(nextNewArrival);
+
+      try {
+        localStorage.setItem(
+          HOME_CACHE_KEY,
+          JSON.stringify({
+            categories: nextCategories,
+            flashDeals: nextFlash,
+            bestSelling: nextBest,
+            exploreProducts: exploreList,
+            newReleaseBanners: nextNrBanners,
+            newArrival: nextNewArrival,
+            ts: Date.now(),
+          })
+        );
+      } catch {}
     } catch (error) {
-      toast.error("Failed to load products");
+      if (!readHomeCache()) {
+        toast.error("Failed to load products");
+      }
     } finally {
       setLoading(false);
     }
@@ -70,10 +102,19 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="bg-[#fafafa] min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+      <div className="bg-[#fafafa] min-h-screen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-4 pt-4 space-y-5 animate-pulse">
+          <div className="h-[155px] sm:h-[320px] bg-gray-200 rounded-xl" />
+          <div className="h-16 bg-gray-200 rounded-xl" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-white rounded-xl border p-3 space-y-2">
+                <div className="aspect-square bg-gray-200 rounded-lg" />
+                <div className="h-4 bg-gray-200 rounded w-3/4" />
+                <div className="h-4 bg-gray-200 rounded w-1/2" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );

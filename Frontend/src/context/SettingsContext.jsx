@@ -196,10 +196,27 @@ const SettingsContext = createContext({
 
 export const useSettings = () => useContext(SettingsContext);
 
+const SETTINGS_CACHE_KEY = 'pdfmart_settings_cache_v1';
+const PAGES_CACHE_KEY = 'pdfmart_pages_cache_v1';
+
 export const SettingsProvider = ({ children }) => {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [customPages, setCustomPages] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState(() => {
+    try {
+      const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
+      return cached ? { ...DEFAULT_SETTINGS, ...JSON.parse(cached) } : DEFAULT_SETTINGS;
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+  const [customPages, setCustomPages] = useState(() => {
+    try {
+      const cached = localStorage.getItem(PAGES_CACHE_KEY);
+      return cached ? JSON.parse(cached) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(false);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -210,11 +227,17 @@ export const SettingsProvider = ({ children }) => {
 
       if (pageRes.data?.pages) {
         setCustomPages(pageRes.data.pages);
+        try {
+          localStorage.setItem(PAGES_CACHE_KEY, JSON.stringify(pageRes.data.pages));
+        } catch {}
       }
 
       if (setRes.data?.success && setRes.data?.settings) {
         const merged = { ...DEFAULT_SETTINGS, ...setRes.data.settings };
         setSettings(merged);
+        try {
+          localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(merged));
+        } catch {}
         if (typeof window !== 'undefined' && merged.currencySymbol) {
           localStorage.setItem('store_currency', merged.currencySymbol);
         }

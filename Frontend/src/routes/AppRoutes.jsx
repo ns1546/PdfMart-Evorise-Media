@@ -1,28 +1,29 @@
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { trackFunnelStep } from "../services/funnelTracker";
 
-// Pages
+// Eager load Home for instant first paint; lazy-load secondary & heavy admin routes
 import Home from "../pages/Home";
-import About from "../pages/About";
-import Contact from "../pages/Contact";
-import Signup from "../pages/Signup";
-import Login from "../pages/Login";
-import ForgotPassword from "../pages/ForgotPassword";
-import Account from "../pages/Account";
-import CmsInfoPage from "../pages/CmsInfoPage";
-import CustomPageView from "../pages/CustomPageView";
-import MobileAppComingSoon from "../pages/MobileAppComingSoon";
-import Wishlist from "../pages/Wishlist";
-import Cart from "../pages/Cart";
-import Product from "../pages/Product";
-import ProductDetailPage from "../pages/ProductDetailPage";
-import Explore from "../pages/Explore";
-import AdminDashboard from "../pages/AdminDashboard";
-import MyOrders from "../pages/MyOrders";
+const About = lazy(() => import("../pages/About"));
+const Contact = lazy(() => import("../pages/Contact"));
+const Signup = lazy(() => import("../pages/Signup"));
+const Login = lazy(() => import("../pages/Login"));
+const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
+const Account = lazy(() => import("../pages/Account"));
+const CmsInfoPage = lazy(() => import("../pages/CmsInfoPage"));
+const CustomPageView = lazy(() => import("../pages/CustomPageView"));
+const MobileAppComingSoon = lazy(() => import("../pages/MobileAppComingSoon"));
+const Wishlist = lazy(() => import("../pages/Wishlist"));
+const Cart = lazy(() => import("../pages/Cart"));
+const Product = lazy(() => import("../pages/Product"));
+const ProductDetailPage = lazy(() => import("../pages/ProductDetailPage"));
+const Explore = lazy(() => import("../pages/Explore"));
+const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
+const MyOrders = lazy(() => import("../pages/MyOrders"));
+const CheckoutPage = lazy(() => import("../pages/CheckoutPage"));
+
 import DiscountBar from "../components/DiscountBar";
 import ScrollToTop from "../components/ScrollToTop";
-import CheckoutPage from "../pages/CheckoutPage";
 
 // Components
 import Navbar from "../components/Navbar";
@@ -44,7 +45,14 @@ function AppRoutes() {
       <TrackingScripts />
       <DiscountBar />
       <Navbar />
-      <Routes>
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center bg-[#fafafa]">
+            <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-red-600" />
+          </div>
+        }
+      >
+        <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
@@ -68,6 +76,7 @@ function AppRoutes() {
         <Route path="/mobile-app" element={<MobileAppComingSoon />} />
         <Route path="*" element={<Home />} />
       </Routes>
+      </Suspense>
       <div className="pb-28 lg:pb-16">
         <Footer />
       </div>
