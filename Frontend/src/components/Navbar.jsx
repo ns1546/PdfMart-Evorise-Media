@@ -28,7 +28,7 @@ function Navbar() {
   const { getCartItemCount } = useCart();
   const { wishlist } = useWishlist();
   const { settings, customPages } = useSettings();
-  const { lang, toggleLang, t } = useLanguage();
+  const { lang, toggleLang, t, tr } = useLanguage();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -114,7 +114,7 @@ function Navbar() {
           <form onSubmit={handleSearch} className="relative flex-1 flex items-center">
             <input
               type="text"
-              placeholder={settings?.searchPlaceholder || "Search PDFs, books..."}
+              placeholder={tr(settings?.searchPlaceholder || t("searchPlaceholder"))}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border-2 border-red-500/80 pl-3.5 pr-20 py-1.5 text-sm focus:outline-none focus:border-red-600 bg-white"
@@ -181,7 +181,7 @@ function Navbar() {
                   : "hover:text-red-600 transition-colors"
               }
             >
-              {item.label}
+              {item.label ? tr(item.label) : ""}
             </NavLink>
           ))}
           {navbarCustomPages.map((pg) => (
@@ -190,7 +190,7 @@ function Navbar() {
             </NavLink>
           ))}
           <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1">
-            {settings?.navOrdersText || "📥 My Downloads"}
+            {tr(settings?.navOrdersText || "📥 My Downloads")}
           </NavLink>
           {user?.role === "admin" && (
             <NavLink
@@ -215,7 +215,7 @@ function Navbar() {
           <form onSubmit={handleSearch} className="relative flex-1 sm:flex-initial">
             <input
               type="text"
-              placeholder={settings?.searchPlaceholder || "Search PDF books, guides..."}
+              placeholder={tr(settings?.searchPlaceholder || t("searchPlaceholder"))}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full sm:w-40 md:w-48 lg:w-56 xl:w-64 rounded-md border-2 px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -337,7 +337,7 @@ function Navbar() {
               onClick={() => setMobileNavOpen(false)}
               className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
             >
-              {item.label}
+              {tr(item.label)}
             </NavLink>
           ))}
           {navbarCustomPages.map((pg) => (
@@ -355,7 +355,7 @@ function Navbar() {
             onClick={() => setMobileNavOpen(false)}
             className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
           >
-            {settings?.navOrdersText || "📥 My Downloads"}
+            {tr(settings?.navOrdersText || "📥 My Downloads")}
           </NavLink>
           {user?.role === "admin" && (
             <NavLink

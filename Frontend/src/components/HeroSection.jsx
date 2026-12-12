@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, ChevronDown, Sparkles, ArrowRight } from "lucide-react";
 import { categoryAPI, bannerAPI } from "../services/api";
+import { useLanguage } from "../context/LanguageContext";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { toast } from "react-toastify";
 import { 
@@ -55,6 +56,7 @@ export default function HeroSection() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { t, tr } = useLanguage();
 
   useEffect(() => {
     fetchCategories();
@@ -111,7 +113,7 @@ export default function HeroSection() {
                 className="flex items-center gap-1.5 font-bold text-sm text-gray-900"
                 aria-expanded={mobileCatOpen}
               >
-                <span>Categories</span>
+                <span>{t("categories")}</span>
                 <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
                   {categories.length}
                 </span>
@@ -125,7 +127,7 @@ export default function HeroSection() {
                 to="/explore"
                 className="text-xs font-semibold text-red-600 flex items-center gap-0.5 hover:underline"
               >
-                <span>View All</span>
+                <span>{t("viewAll")}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -153,7 +155,7 @@ export default function HeroSection() {
 
           <div className="hidden lg:flex items-center gap-2 mb-4">
             <Sparkles className="h-5 w-5 text-primary-dark" />
-            <h3 className="font-bold text-lg text-gray-800">Shop by Category</h3>
+            <h3 className="font-bold text-lg text-gray-800">{t("shopByCategory")}</h3>
           </div>
 
           <div className={`${mobileCatOpen ? "block mt-3 pt-3 border-t border-gray-100" : "hidden"} lg:block lg:mt-0 lg:pt-0 lg:border-t-0`}>
@@ -222,18 +224,18 @@ export default function HeroSection() {
                     </span>
                   )}
                   <h1 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl font-extrabold mb-1.5 sm:mb-3 leading-tight line-clamp-2">
-                    {currentBanner.title}
+                    {tr(currentBanner.title)}
                   </h1>
                   {currentBanner.subtitle && (
                     <p className="hidden sm:block text-sm md:text-base lg:text-lg mb-5 text-white/90 leading-relaxed line-clamp-2">
-                      {currentBanner.subtitle}
+                      {tr(currentBanner.subtitle)}
                     </p>
                   )}
                   <Link
                     to={currentBanner.link || "/explore"}
                     className="inline-flex items-center gap-1.5 bg-white text-gray-900 px-3.5 sm:px-6 py-1.5 sm:py-2.5 rounded-full font-bold text-xs sm:text-sm hover:bg-gray-100 transition shadow-md"
                   >
-                    {currentBanner.ctaText || "Browse PDFs"}
+                    {tr(currentBanner.ctaText || "Browse PDFs")}
                     <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </Link>
                 </div>

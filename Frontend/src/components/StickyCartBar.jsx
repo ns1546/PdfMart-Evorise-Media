@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ShoppingBag, ChevronUp, ChevronDown, ArrowRight, Trash2 } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { useLanguage } from "../context/LanguageContext";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 export default function StickyCartBar() {
   const { cart, getCartItemCount, removeFromCart } = useCart();
+  const { t } = useLanguage();
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
 
@@ -119,7 +121,7 @@ export default function StickyCartBar() {
                 </span>
               </div>
               <div className="text-[11px] sm:text-xs text-gray-300 flex items-center gap-1">
-                <span>Total: <strong className="text-white">{formatPrice(total)}</strong></span>
+                <span>{t("total")}: <strong className="text-white">{formatPrice(total)}</strong></span>
                 {expanded ? (
                   <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
                 ) : (
@@ -133,7 +135,7 @@ export default function StickyCartBar() {
             to="/checkout"
             className="px-3.5 sm:px-5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm flex items-center gap-1 flex-shrink-0 transition shadow"
           >
-            <span>Checkout</span>
+            <span>{t("checkout")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { productAPI, categoryAPI } from "../services/api";
+import { useLanguage } from "../context/LanguageContext";
 import ProductCard from "../components/ProductCard";
 import { toast } from "react-toastify";
 import {
@@ -39,6 +40,7 @@ export default function Explore() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const { t } = useLanguage();
 
   // Sync URL query params when navigating via Navbar/Hero links
   useEffect(() => {
@@ -133,7 +135,7 @@ export default function Explore() {
                 <span className="flex items-center gap-2 font-bold text-base text-gray-900">
                   <Grid3x3 className="h-4 w-4 text-red-500" />
                   <span>
-                    PDF Categories
+                    {t("categories")}
                     {selectedCategory
                       ? `: ${categories.find((c) => c.slug === selectedCategory)?.name || selectedCategory}`
                       : ` (${categories.length})`}
@@ -145,7 +147,7 @@ export default function Explore() {
                   }`}
                 />
               </button>
-              <h2 className="hidden lg:block text-xl font-bold mb-4">PDF Categories</h2>
+              <h2 className="hidden lg:block text-xl font-bold mb-4">{t("categories")}</h2>
               <div className={`${mobileCatOpen ? "block mt-3 pt-3 border-t border-gray-100" : "hidden"} lg:block space-y-1.5 sm:space-y-2 max-h-[360px] lg:max-h-[480px] overflow-y-auto`}>
                 <button
                   onClick={() => handleCategoryClick(null)}
@@ -156,7 +158,7 @@ export default function Explore() {
                   }`}
                 >
                   <Grid3x3 className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                  <span>All Products</span>
+                  <span>{t("allProducts")}</span>
                 </button>
                 {categories.map((category) => {
                   const IconComponent = iconMap[category.name] || Package;
@@ -191,7 +193,7 @@ export default function Explore() {
               <form onSubmit={handleSearch} className="flex gap-2 flex-1">
                 <input
                   type="text"
-                  placeholder="Search products..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="flex-1 border rounded-md px-3 sm:px-4 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 bg-white"
@@ -200,7 +202,7 @@ export default function Explore() {
                   type="submit"
                   className="bg-red-500 text-white px-4 sm:px-6 py-2 rounded-md hover:bg-red-600 transition text-sm sm:text-base whitespace-nowrap"
                 >
-                  Search
+                  {t("search")}
                 </button>
               </form>
 

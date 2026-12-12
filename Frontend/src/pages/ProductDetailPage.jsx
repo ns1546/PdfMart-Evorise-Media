@@ -6,6 +6,7 @@ import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -30,6 +31,7 @@ export default function ProductDetailPage() {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { settings } = useSettings();
+  const { t } = useLanguage();
   const reviewsEnabled = settings?.enableReviews !== false;
 
   useEffect(() => {
@@ -210,9 +212,11 @@ export default function ProductDetailPage() {
           </div>
 
           {product.stock > 0 ? (
-            <p className="text-green-600 font-medium mb-4">In Stock ({product.stock} available)</p>
+            <p className="text-green-600 font-medium mb-4">
+              {t("inStock")} ({product.stock} {t("available")})
+            </p>
           ) : (
-            <p className="text-red-600 font-medium mb-4">Out of Stock</p>
+            <p className="text-red-600 font-medium mb-4">{t("outOfStock")}</p>
           )}
 
           <p className="text-gray-600 mb-4 leading-relaxed">{product.description}</p>
@@ -276,7 +280,7 @@ export default function ProductDetailPage() {
               disabled={product.stock === 0}
               className="bg-gray-900 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-black disabled:opacity-50"
             >
-              Add to Cart
+              {t("addToCart")}
             </button>
             <button
               type="button"
@@ -284,7 +288,7 @@ export default function ProductDetailPage() {
               disabled={product.stock === 0}
               className="bg-red-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5"
             >
-              <Zap className="w-4 h-4" /> Buy Now
+              <Zap className="w-4 h-4" /> {t("buyNow")}
             </button>
             <button
               type="button"
@@ -334,7 +338,7 @@ export default function ProductDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-xl font-bold">
-                Authentic Customer Reviews ({product.reviewsList?.length || 0})
+                {t("customerReviews")} ({product.reviewsList?.length || 0})
               </h2>
               <p className="text-xs text-gray-500">
                 Verified text &amp; star ratings from real PDFMart members
@@ -387,7 +391,7 @@ export default function ProductDetailPage() {
                 disabled={submittingReview}
                 className="px-5 py-2 bg-gray-900 text-white rounded-lg text-sm font-semibold hover:bg-black disabled:opacity-50"
               >
-                {submittingReview ? "Posting..." : "Submit Review"}
+                {submittingReview ? "..." : t("submitReview")}
               </button>
             </div>
           </form>
@@ -445,7 +449,7 @@ export default function ProductDetailPage() {
       {/* Related Products */}
       {relatedProducts.length > 0 && (
         <div className="mt-12">
-          <h2 className="text-xl font-bold mb-4">Related Items</h2>
+          <h2 className="text-xl font-bold mb-4">{t("relatedItems")}</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {relatedProducts.map((p) => (
               <Link key={p._id} to={`/product/${p._id}`}>

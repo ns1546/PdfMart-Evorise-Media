@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { orderAPI, couponAPI } from "../services/api";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/currency";
@@ -21,6 +22,7 @@ const CheckoutPage = () => {
   const { cart, fetchCart, clearCart } = useCart();
   const { user, isAuthenticated, checkAuth } = useAuth();
   const { settings } = useSettings();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saveDetails, setSaveDetails] = useState(true);
   const shippingTrackedRef = useRef(false);
@@ -302,11 +304,11 @@ const CheckoutPage = () => {
           {/* Billing Details */}
           <div>
             <h2 className="text-2xl font-bold mb-6">
-              {isDigitalOnly ? "Customer & Billing Details" : "Billing & Shipping Details"}
+              {t("billingDetails")}
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Full Name*</label>
+                <label className="block text-sm font-medium mb-1">{t("fullName")}*</label>
                 <input
                   type="text"
                   name="fullName"
@@ -317,7 +319,7 @@ const CheckoutPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">Phone Number*</label>
+                <label className="block text-sm font-medium mb-1">{t("phone")}*</label>
                 <input
                   type="text"
                   name="phone"
@@ -330,7 +332,7 @@ const CheckoutPage = () => {
               {!isAuthenticated && (
                 <div>
                   <label className="block text-sm font-medium mb-1">
-                    Email (Optional — helps recover PDFs if your phone changes)
+                    {t("emailOptional")}
                   </label>
                   <input
                     type="email"

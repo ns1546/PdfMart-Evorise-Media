@@ -2,11 +2,13 @@
 import { Link } from "react-router-dom";
 import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp, FaLinkedinIn } from "react-icons/fa";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { contactAPI } from "../services/api";
 import { toast } from "react-toastify";
 
 function Footer() {
   const { settings, customPages } = useSettings();
+  const { tr } = useLanguage();
   const [subEmail, setSubEmail] = useState("");
   const [subscribing, setSubscribing] = useState(false);
 
@@ -49,17 +51,17 @@ function Footer() {
             </p>
           )}
           <div className="mb-2 font-medium text-sm">
-            {settings?.footerSubscribeTitle || "Subscribe"}
+            {tr(settings?.footerSubscribeTitle || "Subscribe")}
           </div>
           <div className="text-xs mb-3 text-gray-300">
-            {settings?.footerSubscribeText || "Get exclusive PDF bundle offers & updates"}
+            {tr(settings?.footerSubscribeText || "Get exclusive PDF bundle offers & updates")}
           </div>
           <form onSubmit={handleSubscribe} className="flex items-center">
             <input
               type="email"
               value={subEmail}
               onChange={(e) => setSubEmail(e.target.value)}
-              placeholder={settings?.footerSubscribePlaceholder || "Enter your email"}
+              placeholder={tr(settings?.footerSubscribePlaceholder || "Enter your email")}
               className="w-full px-3 py-2 rounded-l-md bg-transparent border border-gray-400 text-white placeholder-gray-400 focus:outline-none text-sm"
             />
             <button
@@ -77,7 +79,7 @@ function Footer() {
 
         {/* Column 2: Support (evorisemedia.com real contact details) */}
         <div>
-          <h3 className="text-xl font-semibold mb-4">{settings?.footerSupportTitle || "Support"}</h3>
+          <h3 className="text-xl font-semibold mb-4">{tr(settings?.footerSupportTitle || "Support")}</h3>
           <div className="text-sm mb-2 text-gray-300">{settings?.storeAddress}</div>
           <div className="text-sm mb-2 text-gray-300">
             <a href={`mailto:${settings?.storeEmail}`} className="hover:text-red-400">
@@ -96,7 +98,7 @@ function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-green-400 hover:text-green-300 mt-1"
             >
-              <FaWhatsapp size={15} /> WhatsApp Support
+              <FaWhatsapp size={15} /> {tr("WhatsApp Support")}
             </a>
           )}
         </div>
@@ -105,26 +107,26 @@ function Footer() {
         <div className="grid grid-cols-2 gap-6 md:contents border-t border-gray-800 pt-6 md:border-t-0 md:pt-0">
           {/* Column 3: Account */}
           <div>
-            <h3 className="text-base sm:text-xl font-semibold mb-3 sm:mb-4">{settings?.footerAccountTitle || "Account"}</h3>
+            <h3 className="text-base sm:text-xl font-semibold mb-3 sm:mb-4">{tr(settings?.footerAccountTitle || "Account")}</h3>
             <ul className="space-y-2 text-xs sm:text-sm text-gray-300">
-              <li><Link to="/account" className="hover:text-red-500">My Account</Link></li>
-              <li><Link to="/orders" className="hover:text-red-500">My Downloads</Link></li>
-              <li><Link to="/login" className="hover:text-red-500">Login / Register</Link></li>
-              <li><Link to="/cart" className="hover:text-red-500">Cart</Link></li>
-              <li><Link to="/wishlist" className="hover:text-red-500">Wishlist</Link></li>
-              <li><Link to="/explore" className="hover:text-red-500">All PDFs</Link></li>
-              <li><Link to="/admin" className="hover:text-red-500">Admin Panel</Link></li>
+              <li><Link to="/account" className="hover:text-red-500">{tr("My Account")}</Link></li>
+              <li><Link to="/orders" className="hover:text-red-500">{tr("My Downloads")}</Link></li>
+              <li><Link to="/login" className="hover:text-red-500">{tr("Login / Register")}</Link></li>
+              <li><Link to="/cart" className="hover:text-red-500">{tr("Cart")}</Link></li>
+              <li><Link to="/wishlist" className="hover:text-red-500">{tr("Wishlist")}</Link></li>
+              <li><Link to="/explore" className="hover:text-red-500">{tr("All PDFs")}</Link></li>
+              <li><Link to="/admin" className="hover:text-red-500">{tr("Admin Panel")}</Link></li>
             </ul>
           </div>
 
           {/* Column 4: Dynamic Quick Links + Custom Pages */}
           <div>
-            <h3 className="text-base sm:text-xl font-semibold mb-3 sm:mb-4">{settings?.footerQuickLinkTitle || "Quick Links"}</h3>
+            <h3 className="text-base sm:text-xl font-semibold mb-3 sm:mb-4">{tr(settings?.footerQuickLinkTitle || "Quick Links")}</h3>
             <ul className="space-y-2 text-xs sm:text-sm text-gray-300">
               {quickLinks.map((ql, idx) => (
                 <li key={idx}>
                   <Link to={ql.path || "/"} className="hover:text-red-500">
-                    {ql.label}
+                    {tr(ql.label)}
                   </Link>
                 </li>
               ))}
@@ -141,9 +143,9 @@ function Footer() {
 
         {/* Column 5: Connect & Social Media */}
         <div>
-          <h3 className="text-xl font-semibold mb-4">{settings?.footerAppTitle || "Connect With Us"}</h3>
+          <h3 className="text-xl font-semibold mb-4">{tr(settings?.footerAppTitle || "Connect With Us")}</h3>
           <div className="text-sm mb-3 text-gray-300">
-            {settings?.footerAppSubtitle || "Scan QR or message us on WhatsApp"}
+            {tr(settings?.footerAppSubtitle || "Scan QR or message us on WhatsApp")}
           </div>
           <div className="flex items-center gap-3 mb-4">
             <img

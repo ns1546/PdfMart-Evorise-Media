@@ -11,6 +11,7 @@ import { MdLocalShipping, MdHeadsetMic, MdCheckCircle, MdBolt, MdDescription } f
 import { ChevronDown } from "lucide-react";
 import { productAPI, categoryAPI, bannerAPI } from "../services/api";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { toast } from "react-toastify";
 
@@ -27,6 +28,7 @@ function readHomeCache() {
 
 export default function Home() {
   const { settings } = useSettings();
+  const { t, tr } = useLanguage();
   const initialCache = readHomeCache();
   const [categories, setCategories] = useState(initialCache?.categories || []);
   const [flashDeals, setFlashDeals] = useState(initialCache?.flashDeals || []);
@@ -133,10 +135,10 @@ export default function Home() {
             <div className="md:hidden mb-3 space-y-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-gray-900">
-                  {settings?.flashSalesTitle || "Flash PDF Offers"}
+                  {tr(settings?.flashSalesTitle || "Flash PDF Offers")}
                 </h2>
                 <Link to="/explore?sortBy=discount" className="text-xs font-semibold text-red-600 hover:underline">
-                  View All &gt;
+                  {t("viewAll")} &gt;
                 </Link>
               </div>
               <CountdownTimer
@@ -150,8 +152,8 @@ export default function Home() {
             {/* Desktop Header */}
             <div className="hidden md:flex items-center justify-between mb-6 gap-4">
               <SectionHeaderBlock
-                label={settings?.flashSalesLabel || "Today's Deals"}
-                title={settings?.flashSalesTitle || "Flash PDF Offers"}
+                label={tr(settings?.flashSalesLabel || "Today's Deals")}
+                title={tr(settings?.flashSalesTitle || "Flash PDF Offers")}
               />
               <div className="flex items-center gap-6">
                 <CountdownTimer
@@ -199,7 +201,7 @@ export default function Home() {
                   to="/explore"
                   className="px-8 py-3 rounded-md bg-red-500 text-white font-semibold text-base lg:text-lg hover:bg-red-600 transition"
                 >
-                  {settings?.flashSalesCtaText || "Browse All PDFs"}
+                  {tr(settings?.flashSalesCtaText || "Browse All PDFs")}
                 </Link>
               </div>
             </div>
@@ -210,8 +212,8 @@ export default function Home() {
         {categories.length > 0 && (
           <section className="hidden md:block mt-10 lg:mt-12">
             <SectionHeaderBlock
-              label={settings?.categoriesLabel || "PDF Categories"}
-              title={settings?.categoriesTitle || "Browse PDF Library"}
+              label={tr(settings?.categoriesLabel || "PDF Categories")}
+              title={tr(settings?.categoriesTitle || "Browse PDF Library")}
             />
             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {categories.map((c) => (
@@ -226,16 +228,16 @@ export default function Home() {
           <section className="mt-6 sm:mt-10 lg:mt-12">
             <div className="flex items-center justify-between mb-3 sm:mb-4 md:hidden">
               <h2 className="text-base font-bold text-gray-900">
-                {settings?.bestSellingTitle || "Best Selling PDFs"}
+                {tr(settings?.bestSellingTitle || "Best Selling PDFs")}
               </h2>
               <Link to="/explore?sortBy=rating" className="text-xs font-semibold text-red-600 hover:underline">
-                View All &gt;
+                {t("viewAll")} &gt;
               </Link>
             </div>
             <div className="hidden md:block">
               <SectionHeaderBlock
-                label={settings?.bestSellingLabel || "This Month"}
-                title={settings?.bestSellingTitle || "Best Selling Products"}
+                label={tr(settings?.bestSellingLabel || "This Month")}
+                title={tr(settings?.bestSellingTitle || "Best Selling Products")}
               />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -258,16 +260,16 @@ export default function Home() {
           <section className="mt-6 sm:mt-10 lg:mt-12">
             <div className="flex items-center justify-between mb-3 sm:mb-4 md:hidden">
               <h2 className="text-base font-bold text-gray-900">
-                {settings?.exploreTitle || "Explore Our PDF Collection"}
+                {tr(settings?.exploreTitle || "Explore Our PDF Collection")}
               </h2>
               <Link to="/explore" className="text-xs font-semibold text-red-600 hover:underline">
-                View All &gt;
+                {t("viewAll")} &gt;
               </Link>
             </div>
             <div className="hidden md:block">
               <SectionHeaderBlock
-                label={settings?.exploreLabel || "Our Products"}
-                title={settings?.exploreTitle || "Explore Our Products"}
+                label={tr(settings?.exploreLabel || "Our Products")}
+                title={tr(settings?.exploreTitle || "Explore Our Products")}
               />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -284,8 +286,8 @@ export default function Home() {
         {settings?.showNewArrivalSection !== false && (newReleaseBanners.length > 0 || newArrival) && (
           <section className="mt-8 sm:mt-10 lg:mt-12">
             <SectionHeaderBlock
-              label={settings?.newArrivalLabel || "Newly Released"}
-              title={settings?.newArrivalTitle || "New PDF Releases"}
+              label={tr(settings?.newArrivalLabel || "Newly Released")}
+              title={tr(settings?.newArrivalTitle || "New PDF Releases")}
             />
             {(() => {
               const releaseItems =
@@ -466,9 +468,9 @@ export default function Home() {
                     <div className="rounded-full bg-white border-2 border-neutral p-4 sm:p-5 mb-4 sm:mb-5 w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center shadow-sm hover:shadow-md transition-shadow">
                       <IconComp size={28} className="sm:w-8 sm:h-8 text-primary-dark" />
                     </div>
-                    <h3 className="font-bold text-base sm:text-lg mb-2 text-gray-900">{feat.title}</h3>
+                    <h3 className="font-bold text-base sm:text-lg mb-2 text-gray-900">{tr(feat.title)}</h3>
                     <p className="text-gray-500 text-sm sm:text-base max-w-xs mx-auto leading-relaxed">
-                      {feat.desc}
+                      {tr(feat.desc)}
                     </p>
                   </div>
                 );

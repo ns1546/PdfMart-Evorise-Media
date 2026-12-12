@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 function pad(n) {
   return Math.max(0, n).toString().padStart(2, "0");
@@ -27,6 +28,7 @@ export default function CountdownTimer({
   compact = false,
   minutes = 180,
 }) {
+  const { t, tr } = useLanguage();
   const [secondsLeft, setSecondsLeft] = useState(() => {
     const target = getTargetTimestamp(endTime, minutes);
     return Math.max(0, Math.floor((target - Date.now()) / 1000));
@@ -53,7 +55,7 @@ export default function CountdownTimer({
   if (compact) {
     return (
       <div className="inline-flex items-center gap-1.5 text-[11px] font-bold">
-        {label && <span className="text-gray-600 font-semibold">{label}</span>}
+        {label && <span className="text-gray-600 font-semibold">{tr(label)}</span>}
         <div className="inline-flex items-center gap-1">
           {days > 0 && (
             <>
@@ -75,24 +77,24 @@ export default function CountdownTimer({
     <div className="flex items-center gap-3 text-center">
       {label && (
         <span className="text-xs font-bold uppercase tracking-wider text-red-600 mr-1">
-          {label}
+          {tr(label)}
         </span>
       )}
       <div className="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 shadow-2xs min-w-[52px]">
         <div className="text-xl font-extrabold text-gray-900 leading-none">{pad(days)}</div>
-        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">Days</div>
+        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">{t("days")}</div>
       </div>
       <div className="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 shadow-2xs min-w-[52px]">
         <div className="text-xl font-extrabold text-gray-900 leading-none">{pad(hours)}</div>
-        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">Hours</div>
+        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">{t("hours")}</div>
       </div>
       <div className="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 shadow-2xs min-w-[52px]">
         <div className="text-xl font-extrabold text-gray-900 leading-none">{pad(mins)}</div>
-        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">Mins</div>
+        <div className="text-[10px] font-semibold text-gray-500 mt-0.5">{t("mins")}</div>
       </div>
       <div className="bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 shadow-2xs min-w-[52px]">
         <div className="text-xl font-extrabold text-red-600 leading-none">{pad(secs)}</div>
-        <div className="text-[10px] font-semibold text-red-500 mt-0.5">Secs</div>
+        <div className="text-[10px] font-semibold text-red-500 mt-0.5">{t("secs")}</div>
       </div>
     </div>
   );
