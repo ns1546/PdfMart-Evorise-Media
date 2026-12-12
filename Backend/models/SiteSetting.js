@@ -20,7 +20,7 @@ const siteSettingSchema = new mongoose.Schema(
       type: String,
       default: 'Premium Digital PDF Books, Guides & Templates | A Concern of EvoRise Media',
     },
-    storeEmail: { type: String, default: 'helloevorisesolutions@gmail.com' },
+    storeEmail: { type: String, default: 'support@evorisemedia.com' },
     storePhone: { type: String, default: '+880 1607 084155' },
     storeWhatsapp: { type: String, default: 'https://wa.me/8801607084155' },
     storeAddress: {
@@ -300,7 +300,7 @@ const siteSettingSchema = new mongoose.Schema(
     contactCallTitle: { type: String, default: 'Call or WhatsApp Us' },
     contactCallSubtitle: { type: String, default: 'We are available 24/7 via Phone & WhatsApp (+880 1607 084155).' },
     contactWriteTitle: { type: String, default: 'Write To EvoRise Media' },
-    contactWriteSubtitle: { type: String, default: 'Fill out our form or email helloevorisesolutions@gmail.com for quick support.' },
+    contactWriteSubtitle: { type: String, default: 'Fill out our form or email support@evorisemedia.com for quick support.' },
     contactFormButtonText: { type: String, default: 'Send Message' },
 
     // Auth Pages Texts
@@ -325,7 +325,7 @@ const siteSettingSchema = new mongoose.Schema(
     faqContent: {
       type: String,
       default:
-        'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Media.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email helloevorisesolutions@gmail.com.',
+        'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Media.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email support@evorisemedia.com.',
     },
 
     // Facebook / Meta Ads & Pixel Configuration
@@ -349,10 +349,10 @@ const siteSettingSchema = new mongoose.Schema(
 
     // Social Links (from evorisemedia.com)
     socialFacebook: { type: String, default: 'https://www.facebook.com/EvoRiseMedia' },
-    socialTwitter: { type: String, default: 'https://www.facebook.com/EvoRiseSolutions/' },
+    socialTwitter: { type: String, default: 'https://evorisemedia.com' },
     socialInstagram: { type: String, default: 'https://www.instagram.com/evorise.solutions' },
     socialYoutube: { type: String, default: 'https://youtube.com/@evorisemarketingagency' },
-    socialLinkedin: { type: String, default: 'https://www.facebook.com/EvoRiseSolutions/' },
+    socialLinkedin: { type: String, default: 'https://evorisemedia.com' },
   },
   { timestamps: true }
 );

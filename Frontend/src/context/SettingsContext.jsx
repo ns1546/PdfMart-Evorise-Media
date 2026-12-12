@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = {
   copyrightText:
     '© 2026 PDFMart (pdfmart.evorisemedia.com) — A Concern of EvoRise Media. All rights reserved.',
   storeTagline: 'Digital PDF Books, Guides & Templates | A Concern of EvoRise Media',
-  storeEmail: 'helloevorisesolutions@gmail.com',
+  storeEmail: 'support@evorisemedia.com',
   storePhone: '+880 1607 084155',
   storeWhatsapp: 'https://wa.me/8801607084155',
   storeAddress: 'House 127, Road 10, Niketon, Gulshan 1, Dhaka 1212, Bangladesh',
@@ -169,7 +169,7 @@ const DEFAULT_SETTINGS = {
   contactCallTitle: 'Call or WhatsApp Us',
   contactCallSubtitle: 'We are available 24/7 via Phone & WhatsApp (+880 1607 084155).',
   contactWriteTitle: 'Write To EvoRise Media',
-  contactWriteSubtitle: 'Fill out our form or email helloevorisesolutions@gmail.com for quick support.',
+  contactWriteSubtitle: 'Fill out our form or email support@evorisemedia.com for quick support.',
   contactFormButtonText: 'Send Message',
   authLoginTitle: 'Sign in to PDFMart',
   authLoginSubtitle: 'Access your purchased PDFs & instant downloads',
@@ -182,12 +182,12 @@ const DEFAULT_SETTINGS = {
   termsOfUseContent:
     'All digital PDF files sold on PDFMart (pdfmart.evorisemedia.com) are licensed for personal or single-buyer use unless explicitly marked with commercial rights. Unauthorized redistribution is prohibited. Operated by EvoRise Media & PDFHub .',
   faqContent:
-    'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Media.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email helloevorisesolutions@gmail.com.',
+    'Q: How do I download my PDF after purchase?\nA: Go to My Downloads (/orders) right after checkout—your PDF download button appears there.\n\nQ: Who operates PDFMart?\nA: PDFMart (pdfmart.evorisemedia.com) is a concern of EvoRise Media. Both EvoRise Media and PDFHub are concerns of mother company EvoRise Media.\n\nQ: How can I contact support?\nA: Call or WhatsApp +880 1607 084155 or email support@evorisemedia.com.',
   socialFacebook: 'https://www.facebook.com/EvoRiseMedia',
-  socialTwitter: 'https://www.facebook.com/EvoRiseSolutions/',
+  socialTwitter: 'https://evorisemedia.com',
   socialInstagram: 'https://www.instagram.com/evorise.solutions',
   socialYoutube: 'https://youtube.com/@evorisemarketingagency',
-  socialLinkedin: 'https://www.facebook.com/EvoRiseSolutions/',
+  socialLinkedin: 'https://evorisemedia.com',
 };
 
 const SettingsContext = createContext({

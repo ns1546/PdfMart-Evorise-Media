@@ -1,4 +1,4 @@
-{
+﻿{
   "products": [
     {
       "_id": "6aec7f58dd457d836c1bd011",
@@ -1011,7 +1011,7 @@
     "createdAt": "2026-11-05T13:51:24.270Z",
     "updatedAt": "2026-11-05T14:26:52.682Z",
     "__v": 0,
-    "copyrightText": "© Copyright 2026 Evorise Solutions. All rights reserved.",
-    "developerName": "Evorise Solutions"
+    "copyrightText": "© Copyright 2026 EvoRise Media. All rights reserved.",
+    "developerName": "EvoRise Media"
   }
 }
