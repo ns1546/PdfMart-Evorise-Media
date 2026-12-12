@@ -84,11 +84,11 @@ export default function MyOrders() {
     if (!lookupPhone.trim()) return;
     setLookingUp(true);
     try {
-      const res = await orderAPI.lookupGuestOrders({ phone: lookupPhone.trim() });
+      const res = await orderAPI.lookupGuestOrders({ query: lookupPhone.trim() });
       const found = res.data?.orders || [];
       setOrders(found);
       if (found.length === 0) {
-        toast.info("No orders found for that phone number");
+        toast.info("No orders found for that Phone, Email, TrxID, or Order ID");
       } else {
         toast.success(`Found ${found.length} order(s)!`);
       }
@@ -178,13 +178,13 @@ export default function MyOrders() {
         >
           <div className="flex-1">
             <label className="block text-xs font-bold text-gray-700 mb-1">
-              Retrieve Purchased PDFs by Phone / bKash Number
+              Retrieve Purchased PDFs (by Phone, Email, TrxID, or Order ID)
             </label>
             <input
-              type="tel"
+              type="text"
               value={lookupPhone}
               onChange={(e) => setLookupPhone(e.target.value)}
-              placeholder="Enter your order phone or bKash number (e.g. 01XXXXXXXXX)"
+              placeholder="Enter Phone, Email, TrxID, or Order ID..."
               className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 outline-none"
             />
           </div>

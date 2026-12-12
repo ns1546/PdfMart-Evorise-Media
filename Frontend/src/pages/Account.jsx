@@ -46,6 +46,8 @@ export default function Account() {
   const [photoURL, setPhotoURL] = useState("");
   const [myOrders, setMyOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [claimKey, setClaimKey] = useState("");
+  const [claiming, setClaiming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -535,10 +537,50 @@ export default function Account() {
 
         {/* Permanent Saved Order & Payment History */}
         <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-red-500" />
-            Saved Order &amp; Payment History
-          </h2>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-red-500" />
+              Saved Order &amp; Payment History
+            </h2>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!claimKey.trim()) return;
+                setClaiming(true);
+                try {
+                  const res = await orderAPI.claimGuestOrders({ lookupKey: claimKey.trim() });
+                  if (res.data?.claimedCount > 0) {
+                    toast.success(`Linked ${res.data.claimedCount} past guest order(s) to your account!`);
+                    setClaimKey("");
+                    const refreshed = await orderAPI.getMyOrders();
+                    setMyOrders(refreshed.data?.orders || []);
+                  } else {
+                    toast.info("No unclaimed guest order matched that ID, Phone, Email, or TrxID");
+                  }
+                } catch {
+                  toast.error("Failed to link guest order");
+                } finally {
+                  setClaiming(false);
+                }
+              }}
+              className="flex items-center gap-2 w-full sm:w-auto"
+            >
+              <input
+                type="text"
+                value={claimKey}
+                onChange={(e) => setClaimKey(e.target.value)}
+                placeholder="Link past guest order (Order ID, old phone, email, or TrxID)"
+                className="flex-1 sm:w-72 border rounded-lg px-3 py-1.5 text-xs bg-gray-50 focus:bg-white focus:ring-2 focus:ring-red-500 outline-none"
+              />
+              <button
+                type="submit"
+                disabled={claiming}
+                className="px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-semibold whitespace-nowrap disabled:opacity-50"
+              >
+                {claiming ? "Linking..." : "Link Order"}
+              </button>
+            </form>
+          </div>
           {ordersLoading ? (
             <div className="py-4 text-sm text-gray-500">Loading history...</div>
           ) : myOrders.length === 0 ? (

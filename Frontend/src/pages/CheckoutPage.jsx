@@ -42,6 +42,7 @@ const CheckoutPage = () => {
     postalCode: "",
     country: "Bangladesh",
     phone: "",
+    guestEmail: "",
   });
   const [paymentMethod, setPaymentMethod] = useState("bkash");
   const [senderNumber, setSenderNumber] = useState("");
@@ -185,6 +186,7 @@ const CheckoutPage = () => {
 
       const res = await orderAPI.createOrder({
         items: orderPayloadItems,
+        guestEmail: !isAuthenticated ? (formData.guestEmail || "").trim() : undefined,
         shippingAddress,
         paymentMethod,
         ...(isManualMobile
@@ -319,6 +321,21 @@ const CheckoutPage = () => {
                   className="w-full border rounded-md px-3 py-2"
                 />
               </div>
+              {!isAuthenticated && (
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Email (Optional — helps recover PDFs if your phone changes)
+                  </label>
+                  <input
+                    type="email"
+                    name="guestEmail"
+                    value={formData.guestEmail || ""}
+                    onChange={handleChange}
+                    placeholder="you@example.com"
+                    className="w-full border rounded-md px-3 py-2"
+                  />
+                </div>
+              )}
               {!isDigitalOnly && (
                 <>
                   <div>

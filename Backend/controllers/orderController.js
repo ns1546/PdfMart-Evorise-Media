@@ -290,7 +290,7 @@ export const getOrderById = async (req, res) => {
 // @access  Public
 export const lookupGuestOrders = async (req, res) => {
   try {
-    const { tokens, phone, orderId } = req.body;
+    const { tokens, phone, orderId, query: searchKey } = req.body;
     const foundOrders = [];
     const seenIds = new Set();
 
@@ -312,24 +312,34 @@ export const lookupGuestOrders = async (req, res) => {
       }
     }
 
-    if (phone && String(phone).trim().length >= 6) {
-      const cleanDigits = String(phone).replace(/\D/g, '');
-      const tail = cleanDigits.slice(-8);
-      const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      const query = {
-        $or: [
-          { 'shippingAddress.phone': regex },
-          { 'manualPayment.senderNumber': regex },
-        ],
-      };
-      if (orderId && String(orderId).trim().length >= 12) {
-        query._id = String(orderId).trim();
+    const rawKey = String(searchKey || phone || orderId || '').trim();
+    if (rawKey.length >= 4) {
+      const orClauses = [];
+
+      if (rawKey.includes('@')) {
+        orClauses.push({ guestEmail: rawKey.toLowerCase() });
       }
-      const phoneDocs = await Order.find(query).sort({ createdAt: -1 }).limit(30);
-      for (const doc of phoneDocs) {
-        if (!seenIds.has(doc._id.toString())) {
-          seenIds.add(doc._id.toString());
-          foundOrders.push(doc);
+      if (/^[a-fA-F0-9]{24}$/.test(rawKey)) {
+        orClauses.push({ _id: rawKey });
+      }
+      const cleanDigits = rawKey.replace(/\D/g, '');
+      if (cleanDigits.length >= 6) {
+        const tail = cleanDigits.slice(-8);
+        const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        orClauses.push({ 'shippingAddress.phone': regex });
+        orClauses.push({ 'manualPayment.senderNumber': regex });
+      }
+      // Also allow exact TrxID lookup
+      const escapedTrx = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      orClauses.push({ 'manualPayment.transactionId': new RegExp(`^${escapedTrx}$`, 'i') });
+
+      if (orClauses.length > 0) {
+        const matchedDocs = await Order.find({ $or: orClauses }).sort({ createdAt: -1 }).limit(30);
+        for (const doc of matchedDocs) {
+          if (!seenIds.has(doc._id.toString())) {
+            seenIds.add(doc._id.toString());
+            foundOrders.push(doc);
+          }
         }
       }
     }
@@ -348,7 +358,7 @@ export const lookupGuestOrders = async (req, res) => {
 // @access  Private
 export const claimGuestOrders = async (req, res) => {
   try {
-    const { tokens } = req.body;
+    const { tokens, lookupKey } = req.body;
     const candidateIds = new Set();
 
     if (Array.isArray(tokens) && tokens.length > 0) {
@@ -367,7 +377,7 @@ export const claimGuestOrders = async (req, res) => {
       }
     }
 
-    // Also match guest orders by user's email or phone if available
+    // Also match guest orders by user's email, phone, or manual lookupKey (Order ID / TrxID / old phone)
     const orFilters = [];
     if (req.user.email) {
       orFilters.push({ guestEmail: req.user.email.toLowerCase() });
@@ -377,6 +387,20 @@ export const claimGuestOrders = async (req, res) => {
       const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
       orFilters.push({ 'shippingAddress.phone': regex });
       orFilters.push({ 'manualPayment.senderNumber': regex });
+    }
+    const key = String(lookupKey || '').trim();
+    if (key.length >= 4) {
+      if (key.includes('@')) orFilters.push({ guestEmail: key.toLowerCase() });
+      if (/^[a-fA-F0-9]{24}$/.test(key)) orFilters.push({ _id: key });
+      const keyDigits = key.replace(/\D/g, '');
+      if (keyDigits.length >= 6) {
+        const tail = keyDigits.slice(-8);
+        const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        orFilters.push({ 'shippingAddress.phone': regex });
+        orFilters.push({ 'manualPayment.senderNumber': regex });
+      }
+      const escapedTrx = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      orFilters.push({ 'manualPayment.transactionId': new RegExp(`^${escapedTrx}$`, 'i') });
     }
 
     if (orFilters.length > 0) {
