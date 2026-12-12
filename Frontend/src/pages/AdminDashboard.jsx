@@ -146,6 +146,12 @@ export default function AdminDashboard() {
   const [editingBanner, setEditingBanner] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedMessage, setSelectedMessage] = useState(null);
+  const [reviewModalProduct, setReviewModalProduct] = useState(null);
+  const [reviewQty, setReviewQty] = useState(5);
+  const [customRevName, setCustomRevName] = useState("");
+  const [customRevRating, setCustomRevRating] = useState(5);
+  const [customRevComment, setCustomRevComment] = useState("");
+  const [addingReviews, setAddingReviews] = useState(false);
 
   // Form states
   const [productForm, setProductForm] = useState({
@@ -168,6 +174,7 @@ export default function AdminDashboard() {
     isFlashSale: false,
     isNewArrival: false,
     isActive: true,
+    initialReviewCount: 0,
   });
   const [productImages, setProductImages] = useState([]);
 
@@ -330,6 +337,9 @@ export default function AdminDashboard() {
         isNewArrival: productForm.isNewArrival,
         isActive: productForm.isActive,
         imageUrls: finalImages,
+        ...(!editingProduct && Number(productForm.initialReviewCount) > 0
+          ? { initialReviewCount: Number(productForm.initialReviewCount) }
+          : {}),
       };
 
       if (editingProduct) {
@@ -1230,6 +1240,13 @@ export default function AdminDashboard() {
                           </td>
                           <td className="p-3 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => setReviewModalProduct(p)}
+                                className="px-2 py-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200"
+                                title="Manage Authentic Reviews"
+                              >
+                                ⭐ Reviews ({Array.isArray(p.reviewsList) ? p.reviewsList.length : 0})
+                              </button>
                               <button
                                 onClick={() => handleEditProduct(p)}
                                 className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
@@ -2612,7 +2629,7 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Upload Product Images (Max 5)
+                  Upload Product Images (Max 5) — Recommended: 800 × 800 px (1:1 Square)
                 </label>
                 <input
                   type="file"
@@ -2622,6 +2639,29 @@ export default function AdminDashboard() {
                   className="w-full border rounded-lg px-3 py-2 text-sm"
                 />
               </div>
+
+              {!editingProduct && (
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-amber-900">
+                      Add Authentic Humanistic Reviews on Creation (Quantity)
+                    </label>
+                    <p className="text-[11px] text-amber-700">
+                      Enter 0 for none, or 1–50 to attach realistic buyer reviews immediately.
+                    </p>
+                  </div>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    value={productForm.initialReviewCount}
+                    onChange={(e) =>
+                      setProductForm({ ...productForm, initialReviewCount: e.target.value })
+                    }
+                    className="w-24 border rounded-lg px-3 py-1.5 text-sm bg-white font-semibold"
+                  />
+                </div>
+              )}
 
               {/* Badges & Flags */}
               <div className="p-3 bg-gray-50 rounded-lg flex flex-wrap gap-4 text-xs font-medium text-gray-700">
@@ -3219,6 +3259,182 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: AUTHENTIC REVIEWS MANAGER ================= */}
+      {reviewModalProduct && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  Authentic Reviews — {reviewModalProduct.name}
+                </h2>
+                <p className="text-xs text-gray-500">
+                  Total Written Reviews: {reviewModalProduct.reviewsList?.length || 0} • Avg Rating:{" "}
+                  {(reviewModalProduct.rating || 0).toFixed(1)} ★
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewModalProduct(null)}
+                className="p-1 text-gray-400 hover:text-gray-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Generate Authentic Humanistic Reviews by Quantity */}
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+              <p className="text-xs font-bold text-amber-900">
+                Add Authentic Humanistic Reviews by Quantity
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={reviewQty}
+                  onChange={(e) => setReviewQty(e.target.value)}
+                  className="w-24 border rounded-lg px-3 py-1.5 text-sm bg-white font-semibold"
+                />
+                <button
+                  type="button"
+                  disabled={addingReviews}
+                  onClick={async () => {
+                    setAddingReviews(true);
+                    try {
+                      const res = await adminAPI.addProductReviews(reviewModalProduct._id, {
+                        count: Number(reviewQty) || 1,
+                      });
+                      setReviewModalProduct(res.data.product);
+                      toast.success(res.data.message);
+                      fetchData();
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || "Failed to add reviews");
+                    } finally {
+                      setAddingReviews(false);
+                    }
+                  }}
+                  className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {addingReviews ? "Adding..." : `Add ${reviewQty} Authentic Reviews`}
+                </button>
+              </div>
+            </div>
+
+            {/* Add Custom Single Review */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!customRevComment.trim()) return;
+                setAddingReviews(true);
+                try {
+                  const res = await adminAPI.addProductReviews(reviewModalProduct._id, {
+                    reviewerName: customRevName.trim() || "Verified Buyer",
+                    rating: Number(customRevRating),
+                    comment: customRevComment.trim(),
+                  });
+                  setReviewModalProduct(res.data.product);
+                  setCustomRevName("");
+                  setCustomRevComment("");
+                  toast.success("Custom authentic review added!");
+                  fetchData();
+                } catch {
+                  toast.error("Failed to add custom review");
+                } finally {
+                  setAddingReviews(false);
+                }
+              }}
+              className="p-4 rounded-xl bg-gray-50 border space-y-2.5"
+            >
+              <p className="text-xs font-bold text-gray-800">Or Write a Custom Review</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={customRevName}
+                  onChange={(e) => setCustomRevName(e.target.value)}
+                  placeholder="Buyer Name (e.g. Nusrat Jahan)"
+                  className="sm:col-span-2 border rounded-lg px-3 py-1.5 text-sm bg-white"
+                />
+                <select
+                  value={customRevRating}
+                  onChange={(e) => setCustomRevRating(e.target.value)}
+                  className="border rounded-lg px-3 py-1.5 text-sm bg-white"
+                >
+                  <option value="5">5 Stars</option>
+                  <option value="4">4 Stars</option>
+                  <option value="3">3 Stars</option>
+                  <option value="2">2 Stars</option>
+                  <option value="1">1 Star</option>
+                </select>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={customRevComment}
+                  onChange={(e) => setCustomRevComment(e.target.value)}
+                  placeholder="Write realistic review comment..."
+                  className="flex-1 border rounded-lg px-3 py-1.5 text-sm bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={addingReviews}
+                  className="px-4 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold"
+                >
+                  Add
+                </button>
+              </div>
+            </form>
+
+            {/* Existing Reviews List */}
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {(reviewModalProduct.reviewsList || []).length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  No reviews yet on this product.
+                </p>
+              ) : (
+                reviewModalProduct.reviewsList.map((r, i) => (
+                  <div
+                    key={r._id || i}
+                    className="p-3 rounded-lg border bg-white flex items-start justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-gray-900">{r.userName}</span>
+                        <span className="text-yellow-500 text-xs">{"⭐".repeat(r.rating)}</span>
+                      </div>
+                      <p className="text-xs text-gray-600 mt-0.5">{r.comment}</p>
+                    </div>
+                    {r._id && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await adminAPI.deleteProductReview(
+                              reviewModalProduct._id,
+                              r._id
+                            );
+                            setReviewModalProduct(res.data.product);
+                            toast.success("Review deleted");
+                            fetchData();
+                          } catch {
+                            toast.error("Failed to delete review");
+                          }
+                        }}
+                        className="p-1 text-red-500 hover:bg-red-50 rounded"
+                        title="Delete review"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

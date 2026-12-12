@@ -1,6 +1,7 @@
 import { FaHeart, FaRegEye, FaStar, FaTrash, FaShoppingCart } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { useSettings } from "../context/SettingsContext";
 import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -9,6 +10,7 @@ import { trackAddToCart } from "../services/analytics";
 function ProductCard({ product, variant = "default" }) {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const { settings } = useSettings();
   const navigate = useNavigate();
 
   // Handle both old and new product structure
@@ -18,9 +20,15 @@ function ProductCard({ product, variant = "default" }) {
     ? product.price * (1 - product.discount / 100)
     : product.price;
   const oldPrice = product.oldPrice || product.price;
-  const rating = product.rating || 0;
   const discount = product.discount || 0;
-  const reviews = product.reviews || 0;
+  const hasRealReviewsList = Array.isArray(product.reviewsList);
+  const reviews = hasRealReviewsList ? product.reviewsList.length : 0;
+  const rating =
+    reviews > 0
+      ? product.reviewsList.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews
+      : 0;
+  const stock = Number(product.stock ?? 0);
+  const reviewsEnabled = settings?.enableReviews !== false;
 
   const handleAddToCart = (e) => {
     e.preventDefault();
@@ -133,11 +141,24 @@ function ProductCard({ product, variant = "default" }) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-0.5 sm:gap-1 text-yellow-500 text-[11px] sm:text-xs mb-2.5">
-            {[...Array(5)].map((_, i) => (
-              <FaStar key={i} className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${i < Math.floor(rating) ? "fill-current" : "text-gray-300"}`} />
-            ))}
-            <span className="text-gray-500 ml-1 text-[11px]">({reviews})</span>
+          <div className="flex items-center justify-between gap-1 mb-2">
+            {reviewsEnabled ? (
+              <div className="flex items-center gap-0.5 sm:gap-1 text-yellow-500 text-[11px] sm:text-xs">
+                {[...Array(5)].map((_, i) => (
+                  <FaStar key={i} className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${i < Math.floor(rating) ? "fill-current" : "text-gray-300"}`} />
+                ))}
+                <span className="text-gray-500 ml-1 text-[11px]">({reviews})</span>
+              </div>
+            ) : (
+              <span />
+            )}
+            <span
+              className={`text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded ${
+                stock > 0 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"
+              }`}
+            >
+              {stock > 0 ? `Qty: ${stock}` : "Out of Stock"}
+            </span>
           </div>
         </div>
 

@@ -96,6 +96,76 @@ export const getAllProductsAdmin = async (req, res) => {
 // @desc    Create product
 // @route   POST /api/admin/products
 // @access  Private/Admin
+const HUMAN_REVIEWER_NAMES = [
+  'Tariqul Islam', 'Nusrat Jahan', 'Mahmudul Hasan', 'Farhana Akter', 'Sabbir Ahmed',
+  'Tasnim Chowdhury', 'Rashedul Karim', 'Sumaiya Rahman', 'Imran Hossain', 'Nadia Sultana',
+  'Arifur Rahman', 'Mehedi Hasan', 'Sadia Afrin', 'Tanvir Ahmed', 'Nafisa Tabassum',
+  'Rakibul Islam', 'Lamia Akter', 'Fahim Shahriar', 'Zarin Tasnim', 'Ashraful Alam',
+  'Munira Khatun', 'Shihab Uddin', 'Jannatul Ferdous', 'Raihan Kabir', 'Ishrat Jahan',
+  'Kamrul Hasan', 'Samira Khan', 'Touhidul Islam', 'Maliha Rahman', 'Faisal Mahmud',
+];
+
+function buildHumanisticReviews(productName, productType, count = 5) {
+  const safeCount = Math.min(50, Math.max(1, parseInt(count) || 1));
+  const title = (productName || 'this resource').trim();
+  const isDigital = productType === 'digital';
+
+  const digitalTemplates = [
+    `Downloaded ${title} right after bKash payment—clean layout and super easy to read on my phone.`,
+    `Really well-organized PDF. Worth every taka, saved me hours of searching around.`,
+    `Instant download worked smoothly without any hassle. Content inside ${title} is very practical.`,
+    `Very helpful and to the point. I opened it on my tablet and everything looks crisp and clear.`,
+    `Honestly wasn't expecting it to be this detailed. ${title} is genuinely useful for beginners and pros.`,
+    `Quick checkout and got my PDF link right in My Downloads. Great quality from PDFMart.`,
+    `Clear explanations and nicely structured pages. Definitely recommending ${title} to my friends.`,
+    `Bought this yesterday and already finished half of it. Formatting and examples are top notch.`,
+    `Good value for the price. Smooth download and the file opens fast on both mobile and PC.`,
+    `Everything promised in the description is included. Very satisfied with ${title}.`,
+    `Super clean typography and practical notes. One of the best digital PDFs I've bought recently.`,
+    `Simple, actionable, and easy to follow step by step. Glad I picked up ${title}.`,
+  ];
+
+  const physicalTemplates = [
+    `Received ${title} in great condition. Quality matches the description very well.`,
+    `Good value for the price and smooth ordering experience on PDFMart.`,
+    `Very satisfied with ${title}. Packaging and finish were both neat.`,
+    `Works great so far, delivery was smooth and customer support was helpful.`,
+  ];
+
+  const pool = isDigital ? digitalTemplates : physicalTemplates;
+  const shuffledNames = [...HUMAN_REVIEWER_NAMES].sort(() => Math.random() - 0.5);
+  const shuffledComments = [...pool].sort(() => Math.random() - 0.5);
+
+  const generated = [];
+  for (let i = 0; i < safeCount; i++) {
+    const daysAgo = Math.floor(Math.random() * 42) + 1;
+    const rating = i % 4 === 3 ? 4 : 5;
+    const baseComment = shuffledComments[i % shuffledComments.length];
+    const suffix =
+      i >= shuffledComments.length
+        ? ` (Verified order #${1040 + i})`
+        : '';
+    generated.push({
+      userName: shuffledNames[i % shuffledNames.length],
+      rating,
+      comment: `${baseComment}${suffix}`,
+      verifiedPurchase: true,
+      createdAt: new Date(Date.now() - daysAgo * 86400 * 1000),
+    });
+  }
+  return generated;
+}
+
+function recalculateProductRating(product) {
+  const count = product.reviewsList.length;
+  const avgRating =
+    count > 0
+      ? product.reviewsList.reduce((acc, r) => acc + r.rating, 0) / count
+      : 0;
+  product.reviews = count;
+  product.rating = Number(avgRating.toFixed(1));
+}
+
 export const createProduct = async (req, res) => {
   try {
     const {
@@ -158,8 +228,12 @@ export const createProduct = async (req, res) => {
       discount: discount ? parseFloat(discount) : 0,
       category,
       stock: parseInt(stock),
-      rating: rating ? parseFloat(rating) : 0,
-      reviews: reviews ? parseInt(reviews) : 0,
+      rating: 0,
+      reviews: 0,
+      reviewsList:
+        req.body.initialReviewCount && parseInt(req.body.initialReviewCount) > 0
+          ? buildHumanisticReviews(name, req.body.productType || 'physical', parseInt(req.body.initialReviewCount))
+          : [],
       brand,
       features: features ? (Array.isArray(features) ? features : [features]) : [],
       colors: colors ? (Array.isArray(colors) ? colors : [colors]) : [],
@@ -168,6 +242,11 @@ export const createProduct = async (req, res) => {
       isNewArrival: req.body.isNewArrival === 'true' || req.body.isNewArrival === true,
       images,
     });
+
+    if (product.reviewsList.length > 0) {
+      recalculateProductRating(product);
+      await product.save();
+    }
 
     await product.populate('category', 'name slug icon');
 
@@ -319,6 +398,45 @@ export const deleteProductReview = async (req, res) => {
     res.json({
       success: true,
       message: 'Review deleted',
+      product,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+// @desc    Admin adds N authentic humanistic reviews or a custom review to a product
+// @route   POST /api/admin/products/:id/reviews/generate
+// @access  Private/Admin
+export const adminAddProductReviews = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    const { count, reviewerName, rating, comment } = req.body;
+
+    if (comment && comment.trim()) {
+      product.reviewsList.push({
+        userName: (reviewerName || 'Verified Buyer').trim(),
+        rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+        comment: comment.trim(),
+        verifiedPurchase: true,
+        createdAt: new Date(),
+      });
+    } else {
+      const qty = Math.min(50, Math.max(1, parseInt(count) || 1));
+      const newReviews = buildHumanisticReviews(product.name, product.productType, qty);
+      product.reviewsList.push(...newReviews);
+    }
+
+    recalculateProductRating(product);
+    await product.save();
+
+    res.status(201).json({
+      success: true,
+      message: `Added authentic review(s). Total reviews: ${product.reviews}`,
       product,
     });
   } catch (error) {

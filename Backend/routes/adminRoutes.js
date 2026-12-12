@@ -6,6 +6,7 @@ import {
   updateProduct,
   deleteProduct,
   deleteProductReview,
+  adminAddProductReviews,
   createCategory,
   updateCategory,
   deleteCategory,
@@ -52,6 +53,7 @@ router.get('/products', getAllProductsAdmin);
 router.post('/products', upload.array('images', 5), createProduct);
 router.put('/products/:id', upload.array('images', 5), updateProduct);
 router.delete('/products/:id', deleteProduct);
+router.post('/products/:id/reviews/generate', adminAddProductReviews);
 router.delete('/products/:productId/reviews/:reviewId', deleteProductReview);
 
 // Categories
