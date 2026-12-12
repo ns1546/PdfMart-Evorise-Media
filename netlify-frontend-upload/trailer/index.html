@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evorise Solutions — Official E-Commerce Documentary & Cinematic Trailer</title>
+  <meta name="description" content="Cinematic trailer & full documentary presentation of the 3 enterprise e-commerce storefronts developed by Evorise Solutions.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              orange: '#f97316',
+              amber: '#f59e0b',
+              dark: '#080c16',
+              card: '#0f172a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(1000%); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.04); }
+    }
+    .hud-scanline {
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, transparent, rgba(249,115,22,0.4), transparent);
+      animation: scanline 8s linear infinite;
+      pointer-events: none;
+    }
+    .cinema-glow {
+      animation: pulseGlow 6s ease-in-out infinite;
+    }
+    .glass-cinema {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="bg-[#050811] text-gray-100 font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
+
+  <!-- Ambient Light Effects -->
+  <div class="fixed top-[-200px] left-1/2 -translate-x-1/2 w-[800px] h-[450px] bg-gradient-to-r from-orange-600/25 via-amber-500/15 to-purple-600/20 blur-[140px] pointer-events-none cinema-glow"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 glass-cinema border-b border-gray-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/30 group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-bold text-lg text-white tracking-tight flex items-center gap-2">
+            EVORISE <span class="text-orange-500">CINEMA</span>
+          </span>
+          <span class="text-[10px] text-gray-400 font-medium tracking-wider uppercase block -mt-1">
+            Storefront Documentary Studio
+          </span>
+        </div>
+      </a>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center gap-3">
+        <a href="/" class="text-xs text-gray-300 hover:text-white px-3.5 py-2 rounded-lg border border-gray-800 hover:border-gray-700 transition flex items-center gap-1.5">
+          <span>🏠 Return to Portal Hub</span>
+        </a>
+        <a id="btn-download-video" href="/assets/videos/evorise-ecommerce-master-trailer.mp4" download class="bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-lg shadow-orange-500/25 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Download Video (.MP4)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Headline -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6 text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/25 text-orange-400 text-xs font-semibold mb-3">
+      <span class="w-2 h-2 rounded-full bg-orange-400 animate-ping"></span>
+      Official Cinematic Trailer & Documentary Series
+    </div>
+    <h1 class="text-3xl sm:text-5xl font-display font-extrabold text-white tracking-tight">
+      Experience the Ecosystem in Action.
+    </h1>
+    <p class="mt-2 text-sm sm:text-base text-gray-400 max-w-2xl mx-auto">
+      Watch full walkthroughs of each storefront with After Effects motion graphics, real feature demos, and deep system architecture insights.
+    </p>
+  </section>
+
+  <!-- Theater Player Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-16">
+    <div class="glass-cinema rounded-3xl overflow-hidden border border-gray-800 shadow-2xl relative">
+      <div class="hud-scanline"></div>
+
+      <!-- Theater Top Bar HUD -->
+      <div class="p-4 sm:p-5 border-b border-gray-800/80 flex flex-wrap items-center justify-between gap-4 bg-gray-950/70">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-[11px] font-bold">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span>HD 1080P CINEMA</span>
+          </div>
+          <span id="current-playing-title" class="text-sm font-display font-bold text-white tracking-tight">
+            Evorise E-Commerce Suite · Grand Master Trailer
+          </span>
+        </div>
+
+        <!-- Audio Visualizer Indicator -->
+        <div class="flex items-center gap-1 px-3 py-1 rounded-lg bg-gray-900 border border-gray-800">
+          <span class="text-[10px] text-gray-400 font-mono mr-1">AUDIO TRACK:</span>
+          <div class="w-1 h-3 bg-orange-500 animate-pulse"></div>
+          <div class="w-1 h-4 bg-amber-400 animate-pulse" style="animation-delay: 0.2s"></div>
+          <div class="w-1 h-2 bg-orange-400 animate-pulse" style="animation-delay: 0.4s"></div>
+          <div class="w-1 h-5 bg-orange-600 animate-pulse" style="animation-delay: 0.1s"></div>
+        </div>
+      </div>
+
+      <!-- Video Player Frame -->
+      <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden">
+        <video 
+          id="main-video-player" 
+          controls 
+          autoplay 
+          playsinline 
+          class="w-full h-full object-contain shadow-inner"
+          src="/assets/videos/evorise-ecommerce-master-trailer.mp4"
+          poster="/scratch/scenes/01_hub_hero.png"
+        >
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+
+      <!-- Chapter Navigation Tabs (After Effects Style) -->
+      <div class="p-4 sm:p-6 bg-gray-950/90 border-t border-gray-800">
+        <div class="text-xs font-mono font-bold text-gray-400 uppercase tracking-wider mb-3">
+          SELECT CHAPTER / DOCUMENTARY:
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          
+          <!-- Master Trailer Tab -->
+          <button onclick="selectVideo('master')" id="tab-master" class="chapter-btn p-3.5 rounded-xl border border-orange-500 bg-orange-500/10 text-left transition flex flex-col justify-between hover:bg-orange-500/20">
+            <div>
+              <span class="text-[10px] font-mono text-orange-400 font-bold block mb-1">CHAPTER 00 · COMPLETE OVERVIEW</span>
+              <h4 class="font-bold text-sm text-white">Grand Master Trailer</h4>
+              <p class="text-[11px] text-gray-400 mt-1">All 3 Storefronts with rapid motion & After Effects transitions.</p>
+            </div>
+            <span class="text-[10px] font-mono text-orange-400 mt-3 font-semibold">Duration: 28s · 1080p</span>
+          </button>
+
+          <!-- Theme 1 Documentary Tab -->
+          <button onclick="selectVideo('theme1')" id="tab-theme1" class="chapter-btn p-3.5 rounded-xl border border-gray-800 bg-gray-900/60 text-left transition flex flex-col justify-between hover:border-gray-700">
+            <div>
+              <span class="text-[10px] font-mono text-sky-400 font-bold block mb-1">CHAPTER 01 · THEME 1</span>
+              <h4 class="font-bold text-sm text-white">Apex Tech Storefront</h4>
+              <p class="text-[11px] text-gray-400 mt-1">Next.js architecture, reactive cart drawer, BDT/USD toggle.</p>
+            </div>
+            <span class="text-[10px] font-mono text-gray-400 mt-3 font-semibold">Duration: 19s · 1080p</span>
+          </button>
+
+          <!-- Theme 2 Documentary Tab -->
+          <button onclick="selectVideo('theme2')" id="tab-theme2" class="chapter-btn p-3.5 rounded-xl border border-gray-800 bg-gray-900/60 text-left transition flex flex-col justify-between hover:border-gray-700">
+            <div>
+              <span class="text-[10px] font-mono text-orange-400 font-bold block mb-1">CHAPTER 02 · THEME 2</span>
+              <h4 class="font-bold text-sm text-white">MERN Retail Engine</h4>
+              <p class="text-[11px] text-gray-400 mt-1">Flash sales, Tk currency, bKash/Nagad checkout, store admin.</p>
+            </div>
+            <span class="text-[10px] font-mono text-gray-400 mt-3 font-semibold">Duration: 22s · 1080p</span>
+          </button>
+
+          <!-- Theme 3 Documentary Tab -->
+          <button onclick="selectVideo('theme3')" id="tab-theme3" class="chapter-btn p-3.5 rounded-xl border border-gray-800 bg-gray-900/60 text-left transition flex flex-col justify-between hover:border-gray-700">
+            <div>
+              <span class="text-[10px] font-mono text-emerald-400 font-bold block mb-1">CHAPTER 03 · THEME 3</span>
+              <h4 class="font-bold text-sm text-white">GhorerBazar Organic</h4>
+              <p class="text-[11px] text-gray-400 mt-1">75 organic food items, Bengali UI, 1-page COD checkout.</p>
+            </div>
+            <span class="text-[10px] font-mono text-gray-400 mt-3 font-semibold">Duration: 22s · 1080p</span>
+          </button>
+
+        </div>
+
+        <!-- Direct Live Launch Bar -->
+        <div class="mt-6 pt-5 border-t border-gray-800/80 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-xs text-gray-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>All websites showcased above are live and interactive in the portal.</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <a id="btn-visit-store" href="/" class="bg-gray-800 hover:bg-gray-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-gray-700 transition flex items-center gap-1.5">
+              <span>Launch Live Storefront ↗</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Technical Breakdown Grid -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <div class="glass-cinema rounded-2xl p-6 border border-gray-800">
+        <span class="text-xs font-mono font-bold text-sky-400">THEME 1 SPECS</span>
+        <h3 class="text-lg font-bold text-white mt-1">Next.js Modern Architecture</h3>
+        <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+          Ultra-responsive client state, slide-out drawer cart with instant arithmetic, BDT & USD currency toggle, and modern dark aesthetics designed for high-end electronics.
+        </p>
+        <a href="/theme1/" class="inline-block mt-4 text-xs font-bold text-sky-400 hover:underline">Open Theme 1 Live &rarr;</a>
+      </div>
+
+      <div class="glass-cinema rounded-2xl p-6 border border-gray-800">
+        <span class="text-xs font-mono font-bold text-orange-400">THEME 2 SPECS</span>
+        <h3 class="text-lg font-bold text-white mt-1">Fullstack MERN Retail</h3>
+        <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+          Full retail marketplace with Bangladeshi Tk (৳) currency, dynamic discount countdown, bKash & Nagad checkout, Facebook Pixel & Google Ads CAPI tracking, and complete admin dashboard.
+        </p>
+        <a href="/theme2/" class="inline-block mt-4 text-xs font-bold text-orange-400 hover:underline">Open Theme 2 Live &rarr;</a>
+      </div>
+
+      <div class="glass-cinema rounded-2xl p-6 border border-gray-800">
+        <span class="text-xs font-mono font-bold text-emerald-400">THEME 3 SPECS</span>
+        <h3 class="text-lg font-bold text-white mt-1">GhorerBazar Organic Store</h3>
+        <p class="text-xs text-gray-400 mt-2 leading-relaxed">
+          75 authentic cataloged organic products (Honey, Mustard Oil, Ghee, Spices), bilingual typography, 1-page express checkout with Cash on Delivery, and delivery tracking.
+        </p>
+        <a href="/theme3/" class="inline-block mt-4 text-xs font-bold text-emerald-400 hover:underline">Open Theme 3 Live &rarr;</a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-gray-800/80 bg-gray-950/70 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+      <div>
+        <span class="font-display font-bold text-white text-base">EVORISE SOLUTIONS</span>
+        <p class="text-xs text-gray-400 mt-1">
+          Developed by <strong>Evorise Solutions</strong> · Enterprise E-Commerce & Fullstack Systems
+        </p>
+        <p class="text-[11px] text-gray-500 mt-1">
+          © Copyright 2026 Evorise Solutions. All rights reserved.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs text-gray-400">
+        <a href="/" class="hover:text-white">Portal Hub</a>
+        <a href="/theme1/" class="hover:text-white">Theme 1</a>
+        <a href="/theme2/" class="hover:text-white">Theme 2</a>
+        <a href="/theme3/" class="hover:text-white">Theme 3</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Player Script -->
+  <script>
+    const videos = {
+      master: {
+        src: '/assets/videos/evorise-ecommerce-master-trailer.mp4',
+        title: 'Evorise E-Commerce Suite · Grand Master Trailer',
+        targetUrl: '/'
+      },
+      theme1: {
+        src: '/assets/videos/theme1-tech-store-documentary.mp4',
+        title: 'Theme 1 Documentary · Apex Tech Storefront (Next.js Modern)',
+        targetUrl: '/theme1/'
+      },
+      theme2: {
+        src: '/assets/videos/theme2-mern-retail-documentary.mp4',
+        title: 'Theme 2 Documentary · MERN Retail Marketplace (React + Node)',
+        targetUrl: '/theme2/'
+      },
+      theme3: {
+        src: '/assets/videos/theme3-ghorerbazar-documentary.mp4',
+        title: 'Theme 3 Documentary · GhorerBazar Organic Store (75 Products)',
+        targetUrl: '/theme3/'
+      }
+    };
+
+    const player = document.getElementById('main-video-player');
+    const titleEl = document.getElementById('current-playing-title');
+    const dlBtn = document.getElementById('btn-download-video');
+    const visitBtn = document.getElementById('btn-visit-store');
+
+    function selectVideo(key) {
+      const v = videos[key];
+      if (!v || !player) return;
+
+      player.src = v.src;
+      player.play().catch(() => {});
+      titleEl.textContent = v.title;
+      dlBtn.href = v.src;
+      visitBtn.href = v.targetUrl;
+
+      // Update button highlights
+      ['master', 'theme1', 'theme2', 'theme3'].forEach(k => {
+        const btn = document.getElementById(`tab-${k}`);
+        if (!btn) return;
+        if (k === key) {
+          btn.className = "chapter-btn p-3.5 rounded-xl border border-orange-500 bg-orange-500/10 text-left transition flex flex-col justify-between hover:bg-orange-500/20";
+        } else {
+          btn.className = "chapter-btn p-3.5 rounded-xl border border-gray-800 bg-gray-900/60 text-left transition flex flex-col justify-between hover:border-gray-700";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

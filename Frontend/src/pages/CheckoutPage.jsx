@@ -1,0 +1,599 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
+import { orderAPI, couponAPI } from "../services/api";
+import { toast } from "react-toastify";
+import { formatPrice } from "../utils/currency";
+import { resolveImageUrl } from "../utils/imageUrl";
+import { trackInitiateCheckout, trackPurchase } from "../services/analytics";
+import { trackFunnelStep } from "../services/funnelTracker";
+import { syncOrderToFirestore } from "../services/firestoreService";
+import { FileText, BookmarkCheck, Tag } from "lucide-react";
+
+const APPLIED_COUPON_KEY = "ecom_applied_coupon";
+
+const CheckoutPage = () => {
+  const navigate = useNavigate();
+  const { cart, fetchCart } = useCart();
+  const { user, isAuthenticated, checkAuth } = useAuth();
+  const { settings } = useSettings();
+  const [loading, setLoading] = useState(false);
+  const [saveDetails, setSaveDetails] = useState(true);
+  const shippingTrackedRef = useRef(false);
+
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(APPLIED_COUPON_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    address: "",
+    city: "",
+    postalCode: "",
+    country: "Bangladesh",
+    phone: "",
+  });
+  const [paymentMethod, setPaymentMethod] = useState("bkash");
+  const [senderNumber, setSenderNumber] = useState("");
+  const [transactionId, setTransactionId] = useState("");
+
+  const cartSummary = (cart.items || []).map((i) => ({
+    name: i.product?.name || "Item",
+    price: i.product?.price || 0,
+    quantity: i.quantity || 1,
+  }));
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login?redirect=/checkout");
+      toast.info("Please sign in to complete your order");
+      return;
+    }
+
+    if (cart.items.length === 0) {
+      navigate("/cart");
+      return;
+    }
+
+    trackInitiateCheckout(cart);
+    trackFunnelStep("checkout_started", {
+      customerName: user?.name || "",
+      customerEmail: user?.email || "",
+      customerPhone: user?.phone || user?.savedCheckout?.phone || "",
+      cartValue: cart.total || 0,
+      cartItemsCount: cart.items.length,
+      cartItemsSummary: cartSummary,
+    });
+
+    if (user) {
+      const saved = user.savedCheckout || {};
+      setFormData((prev) => ({
+        fullName: saved.fullName || user.name || prev.fullName,
+        address: saved.address || user.address || prev.address,
+        city: saved.city || prev.city,
+        postalCode: saved.postalCode || prev.postalCode,
+        country: saved.country || prev.country || "Bangladesh",
+        phone: saved.phone || user.phone || prev.phone,
+      }));
+      if (settings?.paymentMode === "automated") {
+        setPaymentMethod("automated");
+      } else if (saved.preferredPaymentMethod) {
+        setPaymentMethod(saved.preferredPaymentMethod);
+      } else if (settings?.enableBkash !== false) {
+        setPaymentMethod("bkash");
+      } else if (settings?.enableNagad !== false) {
+        setPaymentMethod("nagad");
+      } else if (settings?.enableCOD) {
+        setPaymentMethod("cash");
+      }
+      if (saved.bkashNumber || saved.phone || user.phone) {
+        setSenderNumber(saved.bkashNumber || saved.nagadNumber || saved.phone || user.phone || "");
+      }
+    }
+  }, [isAuthenticated, cart.items.length, user, navigate, settings?.paymentMode]);
+
+  const handleChange = (e) => {
+    const next = { ...formData, [e.target.name]: e.target.value };
+    setFormData(next);
+
+    if (!shippingTrackedRef.current && next.fullName && next.phone && next.address) {
+      shippingTrackedRef.current = true;
+      trackFunnelStep("shipping_filled", {
+        customerName: next.fullName,
+        customerEmail: user?.email || "",
+        customerPhone: next.phone,
+        cartValue: cart.total || 0,
+        cartItemsCount: cart.items.length,
+        cartItemsSummary: cartSummary,
+      });
+    }
+  };
+
+  const handlePaymentSelect = (method) => {
+    setPaymentMethod(method);
+    trackFunnelStep("payment_selected", {
+      customerName: formData.fullName || user?.name || "",
+      customerEmail: user?.email || "",
+      customerPhone: formData.phone || user?.phone || "",
+      cartValue: cart.total || 0,
+      cartItemsCount: cart.items.length,
+      cartItemsSummary: cartSummary,
+    });
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponInput.trim()) return;
+    try {
+      const res = await couponAPI.validateCoupon({
+        code: couponInput.trim(),
+        cartTotal: cart.total,
+      });
+      if (res.data?.coupon) {
+        setAppliedCoupon(res.data.coupon);
+        sessionStorage.setItem(APPLIED_COUPON_KEY, JSON.stringify(res.data.coupon));
+        toast.success(res.data.message || "Coupon applied!");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Invalid or expired coupon");
+    }
+  };
+
+  const isDigitalOnly =
+    cart.items.length > 0 &&
+    cart.items.every((item) => item.product?.productType === "digital");
+
+  const discountAmount = appliedCoupon?.discountAmount
+    ? Math.min(cart.total, Number(appliedCoupon.discountAmount))
+    : 0;
+  const discountedSubtotal = Math.max(0, cart.total - discountAmount);
+  const freeThreshold = settings?.freeShippingThreshold ?? 1400;
+  const standardFee = settings?.standardShippingFee ?? 100;
+  const shippingPrice = isDigitalOnly ? 0 : discountedSubtotal >= freeThreshold ? 0 : standardFee;
+  const totalPrice = discountedSubtotal + shippingPrice;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const shippingAddress = {
+        fullName: formData.fullName,
+        address: formData.address || (isDigitalOnly ? "Digital Delivery" : ""),
+        city: formData.city || (isDigitalOnly ? "Online" : ""),
+        postalCode: formData.postalCode || (isDigitalOnly ? "0000" : ""),
+        country: formData.country || "Bangladesh",
+        phone: formData.phone,
+      };
+
+      const isManualMobile = ["bkash", "nagad"].includes(paymentMethod);
+      const res = await orderAPI.createOrder({
+        shippingAddress,
+        paymentMethod,
+        ...(isManualMobile
+          ? {
+              manualPayment: {
+                senderNumber: senderNumber.trim(),
+                transactionId: transactionId.trim(),
+              },
+            }
+          : {}),
+        couponCode: appliedCoupon?.code || "",
+        saveCheckoutDetails: saveDetails,
+      });
+
+      if (res.data?.order) {
+        trackPurchase(res.data.order);
+        syncOrderToFirestore(res.data.order, user);
+        trackFunnelStep("order_completed", {
+          customerName: formData.fullName,
+          customerEmail: user?.email || "",
+          customerPhone: formData.phone,
+          cartValue: res.data.order.totalPrice || totalPrice,
+          cartItemsCount: cart.items.length,
+          cartItemsSummary: cartSummary,
+        });
+
+        if (paymentMethod === "automated") {
+          try {
+            const gwRes = await orderAPI.initAutomatedPayment(res.data.order._id);
+            if (gwRes.data?.gatewayUrl) {
+              sessionStorage.removeItem(APPLIED_COUPON_KEY);
+              await fetchCart();
+              window.location.href = gwRes.data.gatewayUrl;
+              return;
+            }
+          } catch (gwErr) {
+            toast.warning(gwErr.response?.data?.message || "Order created, please complete payment in My Downloads");
+          }
+        }
+      }
+
+      sessionStorage.removeItem(APPLIED_COUPON_KEY);
+      toast.success("Order placed successfully!");
+      await fetchCart();
+      await checkAuth();
+      navigate("/orders");
+    } catch (error) {
+      const message = error.response?.data?.message || "Failed to place order";
+      trackFunnelStep("order_failed", {
+        customerName: formData.fullName || user?.name || "",
+        customerEmail: user?.email || "",
+        customerPhone: formData.phone || user?.phone || "",
+        cartValue: totalPrice,
+        cartItemsCount: cart.items.length,
+        cartItemsSummary: cartSummary,
+        errorMessage: message,
+      });
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isAuthenticated || cart.items.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className="px-4 md:px-12 py-10 max-w-7xl mx-auto">
+      <div className="text-sm text-gray-500 mb-6">
+        Cart / <span className="text-black font-medium">Checkout</span>
+      </div>
+
+      {user?.savedCheckout?.address && (
+        <div className="mb-6 p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm flex items-center gap-2">
+          <BookmarkCheck className="w-4 h-4 text-green-600 flex-shrink-0" />
+          <span>Your saved shipping &amp; payment details have been pre-filled automatically.</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          {/* Billing Details */}
+          <div>
+            <h2 className="text-2xl font-bold mb-6">
+              {isDigitalOnly ? "Customer & Billing Details" : "Billing & Shipping Details"}
+            </h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Full Name*</label>
+                <input
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
+                  onChange={handleChange}
+                  required
+                  className="w-full border rounded-md px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Phone Number*</label>
+                <input
+                  type="text"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  required
+                  className="w-full border rounded-md px-3 py-2"
+                />
+              </div>
+              {!isDigitalOnly && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Street Address*</label>
+                    <input
+                      type="text"
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      required
+                      className="w-full border rounded-md px-3 py-2"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">City*</label>
+                      <input
+                        type="text"
+                        name="city"
+                        value={formData.city}
+                        onChange={handleChange}
+                        required
+                        className="w-full border rounded-md px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Postal Code*</label>
+                      <input
+                        type="text"
+                        name="postalCode"
+                        value={formData.postalCode}
+                        onChange={handleChange}
+                        required
+                        className="w-full border rounded-md px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Country*</label>
+                    <input
+                      type="text"
+                      name="country"
+                      value={formData.country}
+                      onChange={handleChange}
+                      required
+                      className="w-full border rounded-md px-3 py-2"
+                    />
+                  </div>
+                </>
+              )}
+
+              <label className="flex items-center gap-2 pt-2 text-sm text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveDetails}
+                  onChange={(e) => setSaveDetails(e.target.checked)}
+                  className="rounded border-gray-300 text-red-600"
+                />
+                Save my address &amp; payment preference for faster future checkout
+              </label>
+            </div>
+          </div>
+
+          {/* Order Summary */}
+          <div>
+            <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
+            <div className="space-y-4 bg-white p-6 rounded-xl border">
+              {cart.items.map((item) => {
+                const product = item.product;
+                const price = product.discount
+                  ? product.price * (1 - product.discount / 100)
+                  : product.price;
+                const subtotal = price * item.quantity;
+
+                return (
+                  <div key={item._id} className="flex justify-between items-center border-b pb-4">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={resolveImageUrl(product.images?.[0] || product.image)}
+                        alt={product.name}
+                        className="w-16 h-16 object-contain"
+                      />
+                      <div>
+                        <span className="font-medium block">{product.name}</span>
+                        {product.productType === "digital" && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                            <FileText className="w-3 h-3" /> Digital PDF / File
+                          </span>
+                        )}
+                        <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                      </div>
+                    </div>
+                    <span className="font-semibold">{formatPrice(subtotal)}</span>
+                  </div>
+                );
+              })}
+
+              {/* Promo Coupon Box */}
+              <div className="pt-2">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="Have a coupon code?"
+                      className="w-full border rounded-lg pl-9 pr-3 py-2 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    className="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-semibold hover:bg-black"
+                  >
+                    Apply
+                  </button>
+                </div>
+                {appliedCoupon && (
+                  <div className="mt-2 flex items-center justify-between text-xs bg-green-50 text-green-800 px-3 py-1.5 rounded">
+                    <span>
+                      Coupon <strong>{appliedCoupon.code}</strong> (-{formatPrice(discountAmount)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        sessionStorage.removeItem(APPLIED_COUPON_KEY);
+                      }}
+                      className="text-red-600 font-semibold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Subtotal:</span>
+                  <span>{formatPrice(cart.total)}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-green-600 font-medium">
+                    <span>Coupon Discount:</span>
+                    <span>-{formatPrice(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Shipping:</span>
+                  <span className={shippingPrice === 0 ? "text-green-600 font-medium" : ""}>
+                    {shippingPrice === 0 ? (isDigitalOnly ? "Digital (Free)" : "Free") : formatPrice(shippingPrice)}
+                  </span>
+                </div>
+                <div className="flex justify-between font-bold text-lg pt-2 border-t">
+                  <span>Total:</span>
+                  <span className="text-red-600">{formatPrice(totalPrice)}</span>
+                </div>
+              </div>
+
+              {/* Payment Methods (Manual Trx Verification vs Automated Gateway) */}
+              <div className="space-y-3 pt-4 border-t">
+                <h3 className="font-semibold">Payment Method</h3>
+
+                {(settings?.paymentMode === "automated" || settings?.paymentMode === "both") && (
+                  <label className="flex items-center gap-2 cursor-pointer p-2.5 rounded-lg border border-blue-200 bg-blue-50/50">
+                    <input
+                      type="radio"
+                      name="payment"
+                      value="automated"
+                      checked={paymentMethod === "automated"}
+                      onChange={() => handlePaymentSelect("automated")}
+                    />
+                    <span className="font-semibold text-sm text-blue-900">
+                      {settings?.automatedGatewayLabel || "Pay Online (bKash / Nagad / Card)"}
+                    </span>
+                  </label>
+                )}
+
+                {settings?.paymentMode !== "automated" && (
+                  <>
+                    {settings?.enableBkash !== false && (
+                      <div className="space-y-2">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="payment"
+                            value="bkash"
+                            checked={paymentMethod === "bkash"}
+                            onChange={() => handlePaymentSelect("bkash")}
+                          />
+                          <span className="font-medium">bKash (Send Money + Verify Number)</span>
+                        </label>
+                        {paymentMethod === "bkash" && (
+                          <div className="ml-6 p-3 rounded-lg bg-pink-50 border border-pink-200 space-y-2">
+                            {settings?.bkashNumber && (
+                              <p className="text-xs text-pink-800">
+                                Send <strong>{formatPrice(totalPrice)}</strong> to bKash:{" "}
+                                <strong className="font-mono text-sm">{settings.bkashNumber}</strong>
+                              </p>
+                            )}
+                            <input
+                              type="text"
+                              value={senderNumber}
+                              onChange={(e) => setSenderNumber(e.target.value)}
+                              placeholder="Your bKash Number (e.g. 017XXXXXXXX) *"
+                              required
+                              className="w-full border border-pink-300 rounded px-3 py-1.5 text-sm bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={transactionId}
+                              onChange={(e) => setTransactionId(e.target.value)}
+                              placeholder={`Transaction ID / TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
+                              required={!!settings?.requireTrxId}
+                              className="w-full border border-pink-300 rounded px-3 py-1.5 text-sm bg-white font-mono"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {settings?.enableNagad !== false && (
+                      <div className="space-y-2">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="payment"
+                            value="nagad"
+                            checked={paymentMethod === "nagad"}
+                            onChange={() => handlePaymentSelect("nagad")}
+                          />
+                          <span className="font-medium">Nagad (Send Money + Verify Number)</span>
+                        </label>
+                        {paymentMethod === "nagad" && (
+                          <div className="ml-6 p-3 rounded-lg bg-orange-50 border border-orange-200 space-y-2">
+                            {settings?.nagadNumber && (
+                              <p className="text-xs text-orange-800">
+                                Send <strong>{formatPrice(totalPrice)}</strong> to Nagad:{" "}
+                                <strong className="font-mono text-sm">{settings.nagadNumber}</strong>
+                              </p>
+                            )}
+                            <input
+                              type="text"
+                              value={senderNumber}
+                              onChange={(e) => setSenderNumber(e.target.value)}
+                              placeholder="Your Nagad Number (e.g. 018XXXXXXXX) *"
+                              required
+                              className="w-full border border-orange-300 rounded px-3 py-1.5 text-sm bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={transactionId}
+                              onChange={(e) => setTransactionId(e.target.value)}
+                              placeholder={`Transaction ID / TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
+                              required={!!settings?.requireTrxId}
+                              className="w-full border border-orange-300 rounded px-3 py-1.5 text-sm bg-white font-mono"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {settings?.enableCOD && (
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="payment"
+                          value="cash"
+                          checked={paymentMethod === "cash"}
+                          onChange={() => handlePaymentSelect("cash")}
+                        />
+                        <span>Cash on Delivery</span>
+                      </label>
+                    )}
+
+                    {settings?.enableCard && (
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="payment"
+                          value="card"
+                          checked={paymentMethod === "card"}
+                          onChange={() => handlePaymentSelect("card")}
+                        />
+                        <span>Credit / Debit Card</span>
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {settings?.checkoutNote && (
+                <p className="text-xs text-gray-500 pt-1">{settings.checkoutNote}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed mt-4 transition"
+              >
+                {loading ? "Placing Order..." : "Place Order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+};
+
+export default CheckoutPage;

@@ -1,0 +1,283 @@
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  Heart,
+  ShoppingCart,
+  User,
+  Search,
+  Settings,
+  Package,
+  LogOut,
+  UserCircle,
+  Menu,
+  X,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
+import { useSettings } from "../context/SettingsContext";
+import { resolveImageUrl } from "../utils/imageUrl";
+
+function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const { user, isAuthenticated, logout } = useAuth();
+  const { getCartItemCount } = useCart();
+  const { wishlist } = useWishlist();
+  const { settings, customPages } = useSettings();
+  const navigate = useNavigate();
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/explore?search=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+    setMenuOpen(false);
+  };
+
+  const navItems = settings?.navLinks?.length
+    ? settings.navLinks
+    : [
+        { label: settings?.navHomeText || "Home", path: "/", highlight: "none" },
+        { label: settings?.navShopText || "All PDFs", path: "/explore", highlight: "none" },
+        { label: settings?.navDealsText || "🔥 Bundle Deals", path: "/explore?sortBy=discount", highlight: "orange" },
+        { label: settings?.navBestSellersText || "🏆 Top Rated PDFs", path: "/explore?sortBy=rating", highlight: "amber" },
+        { label: settings?.navAboutText || "About", path: "/about", highlight: "none" },
+        { label: settings?.navContactText || "Contact", path: "/contact", highlight: "none" },
+      ];
+
+  const navbarCustomPages = (customPages || []).filter((p) => p.showInNavbar);
+
+  return (
+    <header className="w-full border-b bg-white relative z-40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        {/* Left - Logo / Store Name */}
+        <Link to="/" className="flex items-center gap-2.5 order-1">
+          {settings?.storeLogoUrl ? (
+            <img
+              src={resolveImageUrl(settings.storeLogoUrl, "/pdfmart-logo.png")}
+              alt={settings?.storeName || "PDFMart"}
+              className="h-11 sm:h-14 w-auto object-contain"
+            />
+          ) : (
+            <div>
+              <span className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 block leading-none">
+                {settings?.storeName || "PDFMart"}
+              </span>
+              {settings?.storeDomain && (
+                <span className="text-[10px] text-gray-500 font-medium tracking-wide block mt-0.5">
+                  {settings.storeDomain}
+                </span>
+              )}
+            </div>
+          )}
+        </Link>
+
+        {/* Middle - Dynamic Nav Links */}
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold order-2 flex-wrap">
+          {navItems.map((item, idx) => (
+            <NavLink
+              key={idx}
+              to={item.path || "/"}
+              className={
+                item.highlight === "orange"
+                  ? "text-orange-600 hover:text-orange-700 transition-colors font-bold"
+                  : item.highlight === "amber"
+                  ? "text-amber-600 hover:text-amber-700 transition-colors font-bold"
+                  : "hover:text-red-600 transition-colors"
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          {navbarCustomPages.map((pg) => (
+            <NavLink key={pg._id} to={`/p/${pg.slug}`} className="hover:text-red-600 transition-colors">
+              {pg.title}
+            </NavLink>
+          ))}
+          {isAuthenticated && (
+            <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1">
+              {settings?.navOrdersText || "📥 My Downloads"}
+            </NavLink>
+          )}
+          {user?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              className="px-3 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-black transition-all flex items-center gap-1.5 text-xs font-bold shadow-md shadow-black/10"
+            >
+              👑 Admin Panel
+            </NavLink>
+          )}
+        </nav>
+
+        {/* Right - Search + Icons + Mobile Menu Button */}
+        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 relative order-3 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((o) => !o)}
+            className="lg:hidden p-2 rounded-md border hover:bg-gray-100 text-gray-700 flex-shrink-0"
+            aria-label="Toggle navigation menu"
+          >
+            {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <form onSubmit={handleSearch} className="relative flex-1 sm:flex-initial">
+            <input
+              type="text"
+              placeholder={settings?.searchPlaceholder || "Search PDF books, guides..."}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full sm:w-40 md:w-48 lg:w-56 xl:w-64 rounded-md border-2 px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+            <Search className="absolute right-2 sm:right-3 top-2.5 sm:top-3 h-4 w-4 sm:h-5 sm:w-5 text-gray-500 pointer-events-none" />
+          </form>
+
+          <NavLink to="/wishlist" className="hover:text-red-600 relative transition-colors flex-shrink-0">
+            <Heart className="h-5 w-5 sm:h-6 sm:w-6" />
+            {wishlist.length > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[10px] sm:text-xs bg-red-600 text-white px-1 sm:px-1.5 rounded-full min-w-[16px] sm:min-w-[20px] text-center">
+                {wishlist.length}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/cart" className="hover:text-red-600 relative transition-colors flex-shrink-0">
+            <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
+            {getCartItemCount() > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[10px] sm:text-xs bg-red-600 text-white px-1 sm:px-1.5 rounded-full min-w-[16px] sm:min-w-[20px] text-center">
+                {getCartItemCount()}
+              </span>
+            )}
+          </NavLink>
+
+          <div className="relative flex-shrink-0">
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="hover:text-red-600 transition-colors flex items-center"
+              aria-label="User menu"
+            >
+              {user?.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.name}
+                  className="h-7 w-7 rounded-full object-cover border border-gray-200"
+                />
+              ) : (
+                <User className="h-5 w-5 sm:h-6 sm:w-6" />
+              )}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-52 bg-white border rounded-xl shadow-lg py-2 z-50">
+                {isAuthenticated ? (
+                  <>
+                    <div className="px-4 py-2 border-b">
+                      <p className="text-sm font-semibold truncate">{user?.name}</p>
+                      <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                    </div>
+                    <NavLink
+                      to="/account"
+                      className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <UserCircle className="h-4 w-4" /> My Account
+                    </NavLink>
+                    {user?.role === "admin" && (
+                      <NavLink
+                        to="/admin"
+                        className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 font-semibold text-gray-900"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <Settings className="h-4 w-4" /> Admin Dashboard
+                      </NavLink>
+                    )}
+                    <NavLink
+                      to="/orders"
+                      className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Package className="h-4 w-4" /> My Downloads &amp; Orders
+                    </NavLink>
+                    <button
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 text-red-600"
+                    >
+                      <LogOut className="h-4 w-4" /> Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <NavLink
+                      to="/login"
+                      className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Login
+                    </NavLink>
+                    <NavLink
+                      to="/signup"
+                      className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Sign Up
+                    </NavLink>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile & Tablet Navigation Drawer */}
+      {mobileNavOpen && (
+        <div className="lg:hidden border-t bg-white px-4 py-3 space-y-1 shadow-md">
+          {navItems.map((item, idx) => (
+            <NavLink
+              key={idx}
+              to={item.path || "/"}
+              onClick={() => setMobileNavOpen(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          {navbarCustomPages.map((pg) => (
+            <NavLink
+              key={pg._id}
+              to={`/p/${pg.slug}`}
+              onClick={() => setMobileNavOpen(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              {pg.title}
+            </NavLink>
+          ))}
+          {isAuthenticated && (
+            <NavLink
+              to="/orders"
+              onClick={() => setMobileNavOpen(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-gray-100"
+            >
+              {settings?.navOrdersText || "📥 My Downloads"}
+            </NavLink>
+          )}
+          {user?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              onClick={() => setMobileNavOpen(false)}
+              className="block px-3 py-2.5 rounded-lg text-sm font-bold bg-gray-900 text-white"
+            >
+              👑 Admin Panel
+            </NavLink>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export default Navbar;

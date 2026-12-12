@@ -1,0 +1,1017 @@
+{
+  "products": [
+    {
+      "_id": "6aec7f58dd457d836c1bd011",
+      "name": "iPhone 15 Pro Max",
+      "description": "The most advanced iPhone ever with A17 Pro chip, titanium design, and Pro camera system. Features 6.7-inch Super Retina XDR display, 48MP main camera, and all-day battery life.",
+      "price": 1199,
+      "oldPrice": 1299,
+      "discount": 8,
+      "category": "6aec7f58dd457d836c1bcfff",
+      "images": [
+        "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&h=800&fit=crop"
+      ],
+      "stock": 15,
+      "rating": 4.8,
+      "reviews": 324,
+      "brand": "Apple",
+      "features": [
+        "A17 Pro Chip",
+        "48MP Camera System",
+        "Titanium Design",
+        "Action Button",
+        "USB-C"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#E8E8ED"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.790Z",
+      "updatedAt": "2026-11-05T13:06:32.790Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd014",
+      "name": "Samsung Galaxy S24 Ultra",
+      "description": "Premium Android flagship with S Pen, 200MP camera, and Snapdragon 8 Gen 3. Features 6.8-inch Dynamic AMOLED display, 12GB RAM, and advanced AI capabilities.",
+      "price": 1099,
+      "oldPrice": 1199,
+      "discount": 8,
+      "category": "6aec7f58dd457d836c1bcfff",
+      "images": [
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&h=800&fit=crop"
+      ],
+      "stock": 12,
+      "rating": 4.7,
+      "reviews": 289,
+      "brand": "Samsung",
+      "features": [
+        "S Pen Included",
+        "200MP Camera",
+        "Snapdragon 8 Gen 3",
+        "AI Features",
+        "5G"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF6B6B"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.799Z",
+      "updatedAt": "2026-11-05T13:06:32.799Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd017",
+      "name": "Google Pixel 8 Pro",
+      "description": "Google's flagship phone with Tensor G3 chip, exceptional camera system, and pure Android experience. Features 6.7-inch LTPO OLED display and advanced computational photography.",
+      "price": 899,
+      "oldPrice": 999,
+      "discount": 10,
+      "category": "6aec7f58dd457d836c1bcfff",
+      "images": [
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&h=800&fit=crop"
+      ],
+      "stock": 18,
+      "rating": 4.6,
+      "reviews": 156,
+      "brand": "Google",
+      "features": [
+        "Tensor G3 Chip",
+        "50MP Camera",
+        "Magic Eraser",
+        "7 Years Updates",
+        "Wireless Charging"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#4285F4"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.802Z",
+      "updatedAt": "2026-11-05T13:06:32.802Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd01a",
+      "name": "OnePlus 12",
+      "description": "Flagship killer with Snapdragon 8 Gen 3, 100W fast charging, and Hasselblad camera. Features 6.82-inch LTPO display and premium design.",
+      "price": 799,
+      "oldPrice": 899,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bcfff",
+      "images": [
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&h=800&fit=crop"
+      ],
+      "stock": 20,
+      "rating": 4.5,
+      "reviews": 142,
+      "brand": "OnePlus",
+      "features": [
+        "Snapdragon 8 Gen 3",
+        "100W Charging",
+        "Hasselblad Camera",
+        "OxygenOS",
+        "Premium Design"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF5722"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.810Z",
+      "updatedAt": "2026-11-05T13:06:32.810Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd01d",
+      "name": "MacBook Pro 16\" M3 Max",
+      "description": "Powerful laptop with M3 Max chip, 16-inch Liquid Retina XDR display, and up to 22 hours battery life. Perfect for professionals and creators.",
+      "price": 3499,
+      "oldPrice": 3999,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd002",
+      "images": [
+        "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&h=800&fit=crop"
+      ],
+      "stock": 8,
+      "rating": 4.9,
+      "reviews": 89,
+      "brand": "Apple",
+      "features": [
+        "M3 Max Chip",
+        "16-inch Display",
+        "22h Battery",
+        "18-core GPU",
+        "Up to 128GB RAM"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.817Z",
+      "updatedAt": "2026-11-05T13:06:32.817Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd020",
+      "name": "Dell XPS 15",
+      "description": "Premium Windows laptop with Intel Core i9, NVIDIA RTX graphics, and 15.6-inch OLED display. Ideal for productivity and creative work.",
+      "price": 1999,
+      "oldPrice": 2299,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd002",
+      "images": [
+        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&h=800&fit=crop"
+      ],
+      "stock": 10,
+      "rating": 4.7,
+      "reviews": 234,
+      "brand": "Dell",
+      "features": [
+        "Intel Core i9",
+        "NVIDIA RTX 4060",
+        "15.6\" OLED",
+        "32GB RAM",
+        "1TB SSD"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.824Z",
+      "updatedAt": "2026-11-05T13:06:32.824Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd023",
+      "name": "ASUS ROG Zephyrus G16",
+      "description": "Gaming laptop with Intel Core i9, NVIDIA RTX 4090, and 16-inch Nebula Display. Built for high-performance gaming and content creation.",
+      "price": 2499,
+      "oldPrice": 2799,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd002",
+      "images": [
+        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&h=800&fit=crop"
+      ],
+      "stock": 6,
+      "rating": 4.8,
+      "reviews": 167,
+      "brand": "ASUS",
+      "features": [
+        "Intel Core i9",
+        "RTX 4090",
+        "16\" Display",
+        "32GB RAM",
+        "2TB SSD"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.828Z",
+      "updatedAt": "2026-11-05T13:06:32.828Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd026",
+      "name": "HP Spectre x360",
+      "description": "Convertible 2-in-1 laptop with Intel Core i7, 13.5-inch OLED touchscreen, and premium design. Perfect for work and entertainment.",
+      "price": 1499,
+      "oldPrice": 1699,
+      "discount": 12,
+      "category": "6aec7f58dd457d836c1bd002",
+      "images": [
+        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&h=800&fit=crop"
+      ],
+      "stock": 14,
+      "rating": 4.6,
+      "reviews": 198,
+      "brand": "HP",
+      "features": [
+        "2-in-1 Design",
+        "13.5\" OLED",
+        "Intel Core i7",
+        "16GB RAM",
+        "512GB SSD"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.831Z",
+      "updatedAt": "2026-11-05T13:06:32.831Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd029",
+      "name": "Lenovo ThinkPad X1 Carbon",
+      "description": "Business laptop with Intel Core i7, 14-inch display, and legendary ThinkPad durability. Built for professionals on the go.",
+      "price": 1699,
+      "oldPrice": 1899,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd002",
+      "images": [
+        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&h=800&fit=crop"
+      ],
+      "stock": 12,
+      "rating": 4.7,
+      "reviews": 145,
+      "brand": "Lenovo",
+      "features": [
+        "ThinkPad Durability",
+        "14\" Display",
+        "Intel Core i7",
+        "32GB RAM",
+        "1TB SSD"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.837Z",
+      "updatedAt": "2026-11-05T13:06:32.837Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd02c",
+      "name": "Apple Watch Ultra 2",
+      "description": "The most rugged and capable Apple Watch with titanium case, Action Button, and advanced fitness tracking. Perfect for athletes and adventurers.",
+      "price": 799,
+      "oldPrice": 899,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd005",
+      "images": [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop"
+      ],
+      "stock": 20,
+      "rating": 4.8,
+      "reviews": 456,
+      "brand": "Apple",
+      "features": [
+        "Titanium Case",
+        "Action Button",
+        "Dual-Frequency GPS",
+        "100m Water Resistant",
+        "49mm Display"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.843Z",
+      "updatedAt": "2026-11-05T13:06:32.843Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd02f",
+      "name": "Samsung Galaxy Watch 6 Classic",
+      "description": "Premium smartwatch with rotating bezel, advanced health monitoring, and long battery life. Features 47mm display and comprehensive fitness tracking.",
+      "price": 399,
+      "oldPrice": 449,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bcfff",
+      "images": [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop"
+      ],
+      "stock": 25,
+      "rating": 4.6,
+      "reviews": 312,
+      "brand": "Samsung",
+      "features": [
+        "Rotating Bezel",
+        "47mm Display",
+        "Health Monitoring",
+        "5ATM Water Resistant",
+        "Wear OS"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.847Z",
+      "updatedAt": "2026-11-05T13:06:32.847Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd032",
+      "name": "Garmin Fenix 7 Pro",
+      "description": "Premium multisport GPS watch with advanced training metrics, maps, and solar charging. Built for serious athletes and outdoor enthusiasts.",
+      "price": 799,
+      "oldPrice": 899,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd005",
+      "images": [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop"
+      ],
+      "stock": 15,
+      "rating": 4.9,
+      "reviews": 234,
+      "brand": "Garmin",
+      "features": [
+        "Solar Charging",
+        "Advanced Metrics",
+        "Topo Maps",
+        "100m Water Resistant",
+        "51mm Display"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.852Z",
+      "updatedAt": "2026-11-05T13:06:32.852Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd035",
+      "name": "Fitbit Charge 6",
+      "description": "Advanced fitness tracker with Google apps, built-in GPS, and 6+ day battery life. Track your health and stay connected on the go.",
+      "price": 159,
+      "oldPrice": 199,
+      "discount": 20,
+      "category": "6aec7f58dd457d836c1bd005",
+      "images": [
+        "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&h=800&fit=crop"
+      ],
+      "stock": 30,
+      "rating": 4.4,
+      "reviews": 567,
+      "brand": "Fitbit",
+      "features": [
+        "Built-in GPS",
+        "Google Apps",
+        "6+ Day Battery",
+        "Health Metrics",
+        "Water Resistant"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF6B6B"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.862Z",
+      "updatedAt": "2026-11-05T13:06:32.862Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd038",
+      "name": "Canon EOS R5",
+      "description": "Professional mirrorless camera with 45MP full-frame sensor, 8K video recording, and advanced autofocus. Perfect for professional photographers.",
+      "price": 3899,
+      "oldPrice": 4299,
+      "discount": 9,
+      "category": "6aec7f58dd457d836c1bd008",
+      "images": [
+        "https://images.unsplash.com/photo-1606983340126-99ab4feaa64a?w=800&h=800&fit=crop"
+      ],
+      "stock": 5,
+      "rating": 4.9,
+      "reviews": 123,
+      "brand": "Canon",
+      "features": [
+        "45MP Full-Frame",
+        "8K Video",
+        "Advanced AF",
+        "IBIS",
+        "Dual Card Slots"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.867Z",
+      "updatedAt": "2026-11-05T13:06:32.867Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd03b",
+      "name": "Sony A7 IV",
+      "description": "Full-frame mirrorless camera with 33MP sensor, 4K 60p video, and real-time tracking. Ideal for photographers and videographers.",
+      "price": 2499,
+      "oldPrice": 2799,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd008",
+      "images": [
+        "https://images.unsplash.com/photo-1606983340126-99ab4feaa64a?w=800&h=800&fit=crop"
+      ],
+      "stock": 8,
+      "rating": 4.8,
+      "reviews": 289,
+      "brand": "Sony",
+      "features": [
+        "33MP Full-Frame",
+        "4K 60p Video",
+        "Real-Time Tracking",
+        "IBIS",
+        "10fps Shooting"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.874Z",
+      "updatedAt": "2026-11-05T13:06:32.874Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd03e",
+      "name": "Nikon Z6 III",
+      "description": "Professional mirrorless camera with 24.5MP sensor, 6K video, and advanced autofocus system. Perfect for creative professionals.",
+      "price": 1999,
+      "oldPrice": 2299,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd008",
+      "images": [
+        "https://images.unsplash.com/photo-1606983340126-99ab4feaa64a?w=800&h=800&fit=crop"
+      ],
+      "stock": 10,
+      "rating": 4.7,
+      "reviews": 156,
+      "brand": "Nikon",
+      "features": [
+        "24.5MP Sensor",
+        "6K Video",
+        "Advanced AF",
+        "IBIS",
+        "20fps Shooting"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.882Z",
+      "updatedAt": "2026-11-05T13:06:32.882Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd041",
+      "name": "DJI Mini 4 Pro",
+      "description": "Compact drone with 4K HDR video, omnidirectional obstacle sensing, and 34-minute flight time. Perfect for aerial photography and videography.",
+      "price": 759,
+      "oldPrice": 899,
+      "discount": 16,
+      "category": "6aec7f58dd457d836c1bd008",
+      "images": [
+        "https://images.unsplash.com/photo-1473968512647-3f17f1c0d0e6?w=800&h=800&fit=crop"
+      ],
+      "stock": 18,
+      "rating": 4.8,
+      "reviews": 412,
+      "brand": "DJI",
+      "features": [
+        "4K HDR Video",
+        "Omnidirectional Sensing",
+        "34min Flight",
+        "ActiveTrack 360",
+        "Compact Design"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.887Z",
+      "updatedAt": "2026-11-05T13:06:32.887Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd044",
+      "name": "Sony WH-1000XM5",
+      "description": "Premium noise-canceling headphones with industry-leading ANC, 30-hour battery, and exceptional sound quality. Perfect for travel and music lovers.",
+      "price": 399,
+      "oldPrice": 449,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd00b",
+      "images": [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop"
+      ],
+      "stock": 25,
+      "rating": 4.8,
+      "reviews": 1234,
+      "brand": "Sony",
+      "features": [
+        "Industry-Leading ANC",
+        "30h Battery",
+        "LDAC Support",
+        "Quick Attention",
+        "Comfortable Design"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.894Z",
+      "updatedAt": "2026-11-05T13:06:32.894Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd047",
+      "name": "Apple AirPods Pro 2",
+      "description": "Premium wireless earbuds with Active Noise Cancellation, Spatial Audio, and MagSafe charging case. Features H2 chip for superior sound.",
+      "price": 249,
+      "oldPrice": 279,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd00b",
+      "images": [
+        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop"
+      ],
+      "stock": 35,
+      "rating": 4.7,
+      "reviews": 2345,
+      "brand": "Apple",
+      "features": [
+        "Active Noise Cancellation",
+        "Spatial Audio",
+        "H2 Chip",
+        "MagSafe Charging",
+        "6h Battery"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.900Z",
+      "updatedAt": "2026-11-05T13:06:32.900Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd04a",
+      "name": "Bose QuietComfort Ultra",
+      "description": "Premium noise-canceling headphones with Immersive Audio, 24-hour battery, and comfortable design. Experience music like never before.",
+      "price": 429,
+      "oldPrice": 479,
+      "discount": 10,
+      "category": "6aec7f58dd457d836c1bd00b",
+      "images": [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop"
+      ],
+      "stock": 20,
+      "rating": 4.6,
+      "reviews": 678,
+      "brand": "Bose",
+      "features": [
+        "Immersive Audio",
+        "24h Battery",
+        "Comfortable Design",
+        "Touch Controls",
+        "Quick Pair"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.906Z",
+      "updatedAt": "2026-11-05T13:06:32.906Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd04d",
+      "name": "JBL Flip 6",
+      "description": "Portable Bluetooth speaker with powerful sound, IP67 waterproof rating, and 12-hour battery. Perfect for outdoor adventures and parties.",
+      "price": 129,
+      "oldPrice": 149,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd00b",
+      "images": [
+        "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=800&h=800&fit=crop"
+      ],
+      "stock": 40,
+      "rating": 4.5,
+      "reviews": 890,
+      "brand": "JBL",
+      "features": [
+        "Powerful Sound",
+        "IP67 Waterproof",
+        "12h Battery",
+        "PartyBoost",
+        "Compact Design"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF6B6B",
+        "#4285F4"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.914Z",
+      "updatedAt": "2026-11-05T13:06:32.914Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd050",
+      "name": "Sennheiser Momentum 4",
+      "description": "Premium wireless headphones with exceptional sound quality, 60-hour battery, and adaptive noise cancellation. For true audiophiles.",
+      "price": 349,
+      "oldPrice": 399,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd00b",
+      "images": [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop"
+      ],
+      "stock": 18,
+      "rating": 4.7,
+      "reviews": 456,
+      "brand": "Sennheiser",
+      "features": [
+        "Exceptional Sound",
+        "60h Battery",
+        "Adaptive ANC",
+        "Smart Pause",
+        "Premium Design"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.919Z",
+      "updatedAt": "2026-11-05T13:06:32.919Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd053",
+      "name": "PlayStation 5",
+      "description": "Next-generation gaming console with ultra-high-speed SSD, ray tracing, and 4K gaming. Includes DualSense wireless controller.",
+      "price": 499,
+      "oldPrice": 599,
+      "discount": 17,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&h=800&fit=crop"
+      ],
+      "stock": 15,
+      "rating": 4.9,
+      "reviews": 2345,
+      "brand": "Sony",
+      "features": [
+        "Ultra-High-Speed SSD",
+        "Ray Tracing",
+        "4K Gaming",
+        "DualSense Controller",
+        "Backward Compatible"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.924Z",
+      "updatedAt": "2026-11-05T13:06:32.924Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd056",
+      "name": "Xbox Series X",
+      "description": "Most powerful Xbox console with 12 TFLOPs GPU, 4K gaming, and backward compatibility. Experience next-gen gaming at its finest.",
+      "price": 499,
+      "oldPrice": 599,
+      "discount": 17,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&h=800&fit=crop"
+      ],
+      "stock": 12,
+      "rating": 4.8,
+      "reviews": 1890,
+      "brand": "Microsoft",
+      "features": [
+        "12 TFLOPs GPU",
+        "4K Gaming",
+        "Backward Compatible",
+        "Quick Resume",
+        "Xbox Game Pass"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.928Z",
+      "updatedAt": "2026-11-05T13:06:32.928Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd059",
+      "name": "Nintendo Switch OLED",
+      "description": "Enhanced Nintendo Switch with 7-inch OLED screen, improved audio, and 64GB storage. Play at home or on the go.",
+      "price": 349,
+      "oldPrice": 399,
+      "discount": 13,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&h=800&fit=crop"
+      ],
+      "stock": 25,
+      "rating": 4.7,
+      "reviews": 3456,
+      "brand": "Nintendo",
+      "features": [
+        "7\" OLED Screen",
+        "64GB Storage",
+        "Improved Audio",
+        "Wide Adjustable Stand",
+        "Dock with LAN"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF6B6B"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.931Z",
+      "updatedAt": "2026-11-05T13:06:32.931Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd05c",
+      "name": "Steam Deck OLED",
+      "description": "Handheld gaming PC with 7.4-inch OLED display, improved battery life, and access to thousands of Steam games.",
+      "price": 549,
+      "oldPrice": 649,
+      "discount": 15,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&h=800&fit=crop"
+      ],
+      "stock": 10,
+      "rating": 4.6,
+      "reviews": 567,
+      "brand": "Valve",
+      "features": [
+        "7.4\" OLED Display",
+        "Improved Battery",
+        "Steam Library",
+        "Custom AMD APU",
+        "Portable PC Gaming"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.937Z",
+      "updatedAt": "2026-11-05T13:06:32.937Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd05f",
+      "name": "Logitech G Pro X Superlight 2",
+      "description": "Ultra-lightweight gaming mouse with HERO 2 sensor, 32K DPI, and 95-hour battery. Used by professional esports players.",
+      "price": 159,
+      "oldPrice": 179,
+      "discount": 11,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1527814050087-3793815479db?w=800&h=800&fit=crop"
+      ],
+      "stock": 30,
+      "rating": 4.8,
+      "reviews": 1234,
+      "brand": "Logitech",
+      "features": [
+        "63g Weight",
+        "HERO 2 Sensor",
+        "32K DPI",
+        "95h Battery",
+        "Lightspeed Wireless"
+      ],
+      "colors": [
+        "#1C1C1E",
+        "#F5F5F7",
+        "#FF6B6B"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.942Z",
+      "updatedAt": "2026-11-05T13:06:32.942Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd062",
+      "name": "Razer BlackWidow V4 Pro",
+      "description": "Premium mechanical gaming keyboard with Razer Green switches, per-key RGB, and command dial. Built for competitive gaming.",
+      "price": 229,
+      "oldPrice": 279,
+      "discount": 18,
+      "category": "6aec7f58dd457d836c1bd00e",
+      "images": [
+        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&h=800&fit=crop"
+      ],
+      "stock": 22,
+      "rating": 4.7,
+      "reviews": 890,
+      "brand": "Razer",
+      "features": [
+        "Razer Green Switches",
+        "Per-Key RGB",
+        "Command Dial",
+        "Wrist Rest",
+        "USB Passthrough"
+      ],
+      "colors": [
+        "#1C1C1E"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-05T13:06:32.948Z",
+      "updatedAt": "2026-11-05T13:06:32.948Z",
+      "__v": 0
+    }
+  ],
+  "categories": [
+    {
+      "_id": "6aec7f58dd457d836c1bcfff",
+      "name": "Phones",
+      "slug": "phones",
+      "icon": "📱",
+      "description": "Latest smartphones and mobile devices",
+      "createdAt": "2026-11-05T13:06:32.751Z",
+      "updatedAt": "2026-11-05T13:06:32.751Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd002",
+      "name": "Computers",
+      "slug": "computers",
+      "icon": "💻",
+      "description": "Laptops, desktops, and computer accessories",
+      "createdAt": "2026-11-05T13:06:32.758Z",
+      "updatedAt": "2026-11-05T13:06:32.758Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd005",
+      "name": "SmartWatch",
+      "slug": "wearables",
+      "icon": "⌚",
+      "description": "Smartwatches and fitness trackers",
+      "createdAt": "2026-11-05T13:06:32.762Z",
+      "updatedAt": "2026-11-05T13:06:32.762Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd008",
+      "name": "Camera",
+      "slug": "camera",
+      "icon": "📷",
+      "description": "Cameras and photography equipment",
+      "createdAt": "2026-11-05T13:06:32.767Z",
+      "updatedAt": "2026-11-05T13:06:32.767Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd00b",
+      "name": "Headphones",
+      "slug": "audio",
+      "icon": "🎧",
+      "description": "Headphones, speakers, and audio equipment",
+      "createdAt": "2026-11-05T13:06:32.771Z",
+      "updatedAt": "2026-11-05T13:06:32.771Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec7f58dd457d836c1bd00e",
+      "name": "Gaming",
+      "slug": "gaming",
+      "icon": "🎮",
+      "description": "Gaming consoles, controllers, and accessories",
+      "createdAt": "2026-11-05T13:06:32.780Z",
+      "updatedAt": "2026-11-05T13:06:32.780Z",
+      "__v": 0
+    }
+  ],
+  "banners": [
+    {
+      "_id": "6aec8a0b174fb74c9b93cc84",
+      "title": "Discover Amazing Products",
+      "subtitle": "Shop the latest technology and lifestyle products with exclusive deals and fast delivery across Bangladesh",
+      "tag": "New Collection",
+      "imageUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop&q=80",
+      "link": "/explore",
+      "type": "hero",
+      "ctaText": "Shop Now",
+      "isActive": true,
+      "order": 1,
+      "createdAt": "2026-11-05T13:52:11.822Z",
+      "updatedAt": "2026-11-05T13:52:11.822Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec8a0b174fb74c9b93cc85",
+      "title": "iPhone & Flagship Smartphones",
+      "subtitle": "Experience groundbreaking performance and cameras with special discount vouchers",
+      "tag": "Top Flagships",
+      "imageUrl": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200&h=600&fit=crop&q=80",
+      "link": "/explore?category=Phones",
+      "type": "hero",
+      "ctaText": "Explore Phones",
+      "isActive": true,
+      "order": 2,
+      "createdAt": "2026-11-05T13:52:11.823Z",
+      "updatedAt": "2026-11-05T13:52:11.823Z",
+      "__v": 0
+    },
+    {
+      "_id": "6aec8a0b174fb74c9b93cc86",
+      "title": "Enhance Your Music Experience",
+      "subtitle": "Special offer • Save 30% on premium audio gear and wireless headsets",
+      "tag": "Categories",
+      "imageUrl": "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=1200&h=500&fit=crop&q=80",
+      "link": "/explore?category=Headphones",
+      "type": "promo",
+      "ctaText": "Buy Now!",
+      "isActive": true,
+      "order": 1,
+      "createdAt": "2026-11-05T13:52:11.823Z",
+      "updatedAt": "2026-11-05T13:52:11.823Z",
+      "__v": 0
+    }
+  ],
+  "settings": {
+    "_id": "6aec89dcc13534dc528a0774",
+    "storeName": "Exclusive",
+    "storeTagline": "Best Online Shopping in Bangladesh",
+    "storeEmail": "support@exclusive.com",
+    "storePhone": "+88015-88888-9999",
+    "storeAddress": "111 Bijoy sarani, Dhaka, DH 1515, Bangladesh",
+    "currencySymbol": "Tk",
+    "freeShippingThreshold": 1400,
+    "standardShippingFee": 100,
+    "announcementText": "Summer Sale - All Products 50% OFF + Free Express Delivery!",
+    "announcementLink": "/explore",
+    "isAnnouncementActive": true,
+    "facebookPixelId": "",
+    "facebookAccessToken": "",
+    "facebookTestEventCode": "",
+    "facebookDomainVerification": "",
+    "isFacebookPixelActive": false,
+    "googleTagId": "",
+    "googleAdsConversionId": "",
+    "googleAdsConversionLabel": "",
+    "googleTagManagerId": "",
+    "googleSiteVerification": "",
+    "isGoogleTagActive": false,
+    "customHeaderScript": "",
+    "customBodyScript": "",
+    "socialFacebook": "https://facebook.com",
+    "socialTwitter": "https://twitter.com",
+    "socialInstagram": "https://instagram.com",
+    "socialLinkedin": "https://linkedin.com",
+    "createdAt": "2026-11-05T13:51:24.270Z",
+    "updatedAt": "2026-11-05T14:26:52.682Z",
+    "__v": 0,
+    "copyrightText": "© Copyright 2026 Evorise Solutions. All rights reserved.",
+    "developerName": "Evorise Solutions"
+  }
+}

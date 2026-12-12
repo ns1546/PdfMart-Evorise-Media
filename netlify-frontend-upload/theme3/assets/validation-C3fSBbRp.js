@@ -1,0 +1,1 @@
+var e=/^(\+88)?01[3-9]\d{8}$/;function t(t){return e.test(t.trim())}export{t};

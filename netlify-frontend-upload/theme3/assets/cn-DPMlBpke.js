@@ -1,0 +1,1 @@
+function e(...t){let n=[];for(let r of t)if(r){if(typeof r==`string`)n.push(r);else if(Array.isArray(r)){let t=e(...r);t&&n.push(t)}else if(typeof r==`object`)for(let[e,t]of Object.entries(r))t&&n.push(e)}return n.join(` `)}export{e as t};

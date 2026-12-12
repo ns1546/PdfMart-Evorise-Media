@@ -1,0 +1,11 @@
+# Netlify Single-Page Application (SPA) Multi-Theme & Cinema Routing
+# Developed by Evorise Solutions
+/trailer     /trailer/index.html  200
+/trailer/*   /trailer/index.html  200
+/theme1      /theme1/index.html   200
+/theme1/*    /theme1/index.html   200
+/theme2      /theme2/index.html   200
+/theme2/*    /theme2/index.html   200
+/theme3      /theme3/index.html   200
+/theme3/*    /theme3/index.html   200
+/*           /index.html          200

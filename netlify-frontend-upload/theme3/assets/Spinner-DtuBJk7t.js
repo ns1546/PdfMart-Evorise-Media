@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-ByY1xr43.js";var t=e(),n={sm:`h-4 w-4 border-2`,md:`h-6 w-6 border-2`,lg:`h-8 w-8 border-4`};function r({size:e=`md`,className:r=``}){return(0,t.jsx)(`span`,{className:`inline-block animate-spin rounded-full border-current border-t-transparent ${n[e]} ${r}`})}export{r as t};

@@ -1,0 +1,225 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight, ChevronDown, Sparkles, ArrowRight } from "lucide-react";
+import { categoryAPI, bannerAPI } from "../services/api";
+import { resolveImageUrl } from "../utils/imageUrl";
+import { toast } from "react-toastify";
+import { 
+  Smartphone, 
+  Laptop, 
+  Watch, 
+  Camera, 
+  Headphones, 
+  Gamepad2,
+  Package,
+  Shirt,
+  Home,
+  Heart,
+  Dumbbell,
+  Baby,
+  ShoppingBag,
+  Sparkles as SparklesIcon
+} from "lucide-react";
+
+const iconMap = {
+  'Phones': Smartphone,
+  'Computers': Laptop,
+  'SmartWatch': Watch,
+  'Camera': Camera,
+  'Headphones': Headphones,
+  'Gaming': Gamepad2,
+  'Woman\'s Fashion': Shirt,
+  'Men\'s Fashion': Shirt,
+  'Electronics': Smartphone,
+  'Home & Lifestyle': Home,
+  'Medicine': Heart,
+  'Sports & Outdoor': Dumbbell,
+  'Baby\'s & Toys': Baby,
+  'Groceries & Pets': ShoppingBag,
+  'Health & Beauty': SparklesIcon,
+};
+
+const DEFAULT_BANNER = {
+  title: "Discover Amazing Products",
+  subtitle: "Shop the latest technology and lifestyle products with exclusive deals and fast delivery",
+  tag: "New Collection",
+  imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop&q=80",
+  link: "/explore",
+  ctaText: "Shop Now",
+};
+
+export default function HeroSection() {
+  const [categories, setCategories] = useState([]);
+  const [banners, setBanners] = useState([DEFAULT_BANNER]);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [mobileCatOpen, setMobileCatOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchCategories();
+    fetchHeroBanners();
+  }, []);
+
+  // Auto-advance carousel every 5s if multiple banners exist
+  useEffect(() => {
+    if (banners.length <= 1) return;
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % banners.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [banners.length]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await categoryAPI.getCategories();
+      setCategories(response.data.categories || []);
+    } catch (error) {
+      // quiet fail or fallback
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchHeroBanners = async () => {
+    try {
+      const res = await bannerAPI.getBanners({ type: 'hero' });
+      if (res.data?.success && res.data.banners.length > 0) {
+        setBanners(res.data.banners);
+      }
+    } catch (error) {
+      // Fallback to default
+    }
+  };
+
+  const currentBanner = banners[activeSlide] || DEFAULT_BANNER;
+  const bannerImage = resolveImageUrl(currentBanner.imageUrl, DEFAULT_BANNER.imageUrl);
+
+  return (
+    <section className="w-full max-w-7xl mx-auto mt-4 sm:mt-6 px-4 sm:px-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+        {/* Left Categories (Collapsible button on mobile, always open on desktop) */}
+        <div className="lg:col-span-3 bg-white rounded-lg border border-neutral p-3 sm:p-4 lg:p-6">
+          <button
+            type="button"
+            onClick={() => setMobileCatOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between lg:hidden py-1 text-left"
+            aria-expanded={mobileCatOpen}
+          >
+            <span className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary-dark" />
+              <span className="font-bold text-base text-gray-800">Shop by Category</span>
+              {!loading && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                  {categories.length}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
+                mobileCatOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          <div className="hidden lg:flex items-center gap-2 mb-4">
+            <Sparkles className="h-5 w-5 text-primary-dark" />
+            <h3 className="font-bold text-lg text-gray-800">Shop by Category</h3>
+          </div>
+
+          <div className={`${mobileCatOpen ? "block mt-3 pt-3 border-t border-gray-100" : "hidden"} lg:block lg:mt-0 lg:pt-0 lg:border-t-0`}>
+            {loading ? (
+              <div className="space-y-3">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="h-8 bg-neutral animate-pulse rounded" />
+                ))}
+              </div>
+            ) : (
+              <ul className="space-y-1.5 sm:space-y-2.5 max-h-[340px] lg:max-h-[390px] overflow-y-auto pr-1">
+                {categories.map((category) => {
+                  const IconComponent = iconMap[category.name] || Package;
+                  const hasEmojiIcon = category.icon && category.icon !== 'Package';
+                  return (
+                    <li key={category._id}>
+                      <Link
+                        to={`/explore?category=${category.slug}`}
+                        onClick={() => setMobileCatOpen(false)}
+                        className="flex justify-between items-center text-gray-700 font-medium py-2 px-3 rounded-lg hover:bg-primary-light hover:text-primary-dark transition-all duration-200 group text-sm sm:text-base"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {hasEmojiIcon ? (
+                            <span className="text-base flex-shrink-0">{category.icon}</span>
+                          ) : (
+                            <IconComponent className="h-3 w-3 sm:h-4 sm:w-4 text-neutral group-hover:text-primary-dark transition-colors flex-shrink-0" />
+                          )}
+                          <span className="truncate">{category.name}</span>
+                        </div>
+                        <ChevronRight 
+                          size={14}
+                          className="h-3 w-3 sm:h-4 sm:w-4 text-neutral group-hover:text-primary-dark transition-colors flex-shrink-0" 
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Right Hero Banner Slider */}
+        <div className="lg:col-span-9 relative rounded-xl overflow-hidden shadow-lg">
+          <div 
+            className="relative h-[300px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
+            style={{
+              backgroundImage: `url('${bannerImage}')`
+            }}
+          >
+            {/* Dark overlay for text visibility */}
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/30"></div>
+            
+            {/* Content */}
+            <div className="relative h-full flex items-center p-4 sm:p-6 md:p-8 lg:p-12">
+              <div className="text-white max-w-xl">
+                <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                  <div className="w-0.5 sm:w-1 h-8 sm:h-12 bg-white rounded-full"></div>
+                  <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white/90">
+                    {currentBanner.tag || "New Collection"}
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-3 sm:mb-4 leading-tight">
+                  {currentBanner.title}
+                </h1>
+                <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-4 sm:mb-6 lg:mb-8 text-white/90 leading-relaxed line-clamp-2">
+                  {currentBanner.subtitle}
+                </p>
+                <Link
+                  to={currentBanner.link || "/explore"}
+                  className="inline-flex items-center gap-2 bg-white text-gray-900 px-6 sm:px-8 lg:px-10 py-2.5 sm:py-3 lg:py-4 rounded-lg font-bold text-sm sm:text-base lg:text-lg hover:bg-gray-100 transition-all duration-300 shadow-2xl hover:shadow-3xl transform hover:-translate-y-1 hover:scale-105 border-2 sm:border-4 border-white/30 backdrop-blur-sm"
+                >
+                  {currentBanner.ctaText || "Shop Now"}
+                  <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Carousel Dots */}
+          {banners.length > 1 && (
+            <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 flex space-x-2 z-10">
+              {banners.map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveSlide(idx)}
+                  className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full transition-all duration-300 ${
+                    activeSlide === idx ? "bg-white w-6 sm:w-8" : "bg-white/50"
+                  }`}
+                  aria-label={`Go to slide ${idx + 1}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,352 @@
+import Order from '../models/Order.js';
+import Cart from '../models/Cart.js';
+import Product from '../models/Product.js';
+import User from '../models/User.js';
+import Coupon from '../models/Coupon.js';
+import SiteSetting from '../models/SiteSetting.js';
+
+// @desc    Create new order (atomic stock deduction + coupon validation + digital support)
+// @route   POST /api/orders
+// @access  Private
+export const createOrder = async (req, res) => {
+  const decrementedItems = [];
+  try {
+    const {
+      shippingAddress,
+      paymentMethod,
+      manualPayment,
+      couponCode,
+      saveCheckoutDetails = true,
+    } = req.body;
+
+    if (!shippingAddress || !paymentMethod) {
+      return res.status(400).json({ message: 'Shipping address and payment method are required' });
+    }
+
+    const settings = await SiteSetting.findOne();
+    const isManualMobilePay = ['bkash', 'nagad'].includes(paymentMethod);
+    const manualAllowed = !settings || settings.paymentMode !== 'automated';
+
+    if (isManualMobilePay && !manualAllowed) {
+      return res.status(400).json({ message: 'Manual payment is currently deactivated. Please use Automated Online Payment.' });
+    }
+
+    if (isManualMobilePay && !manualPayment?.senderNumber?.trim()) {
+      return res.status(400).json({ message: `Please enter your ${paymentMethod.toUpperCase()} sender number for transaction verification` });
+    }
+
+    if (isManualMobilePay && settings?.requireTrxId && !manualPayment?.transactionId?.trim()) {
+      return res.status(400).json({ message: 'Transaction ID (TrxID) is required' });
+    }
+
+    // Get user's cart
+    const cart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    if (!cart || cart.items.length === 0) {
+      return res.status(400).json({ message: 'Cart is empty' });
+    }
+
+    let itemsPrice = 0;
+    let costTotal = 0;
+    const orderItems = [];
+
+    // Atomic stock check & decrement per item with rollback protection
+    for (const item of cart.items) {
+      const productRef = item.product;
+      if (!productRef || !productRef.isActive) {
+        throw new Error(`Product ${productRef?.name || 'Unknown'} is no longer available`);
+      }
+
+      const updatedProduct = await Product.findOneAndUpdate(
+        { _id: productRef._id, isActive: true, stock: { $gte: item.quantity } },
+        { $inc: { stock: -item.quantity } },
+        { new: true }
+      );
+
+      if (!updatedProduct) {
+        throw new Error(`Insufficient stock for ${productRef.name}`);
+      }
+
+      decrementedItems.push({ productId: updatedProduct._id, quantity: item.quantity });
+
+      const price = updatedProduct.discount
+        ? updatedProduct.price * (1 - updatedProduct.discount / 100)
+        : updatedProduct.price;
+      const itemCost = updatedProduct.costPrice || 0;
+
+      itemsPrice += price * item.quantity;
+      costTotal += itemCost * item.quantity;
+
+      orderItems.push({
+        product: updatedProduct._id,
+        name: updatedProduct.name,
+        image: updatedProduct.images[0] || '',
+        price,
+        costPrice: itemCost,
+        productType: updatedProduct.productType || 'physical',
+        digitalFileUrl: updatedProduct.digitalFileUrl || '',
+        digitalFileName: updatedProduct.digitalFileName || '',
+        quantity: item.quantity,
+      });
+    }
+
+    // Validate & apply coupon if supplied
+    let appliedCouponCode = '';
+    let discountAmount = 0;
+    if (couponCode && couponCode.trim()) {
+      const coupon = await Coupon.findOne({
+        code: couponCode.trim().toUpperCase(),
+        isActive: true,
+        expiresAt: { $gt: new Date() },
+      });
+      if (!coupon) {
+        throw new Error('Invalid or expired coupon code');
+      }
+      if (itemsPrice < (coupon.minOrderAmount || 0)) {
+        throw new Error(`Coupon requires minimum order of ${coupon.minOrderAmount}`);
+      }
+      discountAmount =
+        coupon.discountType === 'percentage'
+          ? (itemsPrice * coupon.discountValue) / 100
+          : coupon.discountValue;
+      discountAmount = Math.min(itemsPrice, Math.round(discountAmount * 100) / 100);
+      appliedCouponCode = coupon.code;
+      coupon.usedCount = (coupon.usedCount || 0) + 1;
+      await coupon.save();
+    }
+
+    const hasDigitalItems = orderItems.some((i) => i.productType === 'digital');
+    const isDigitalOnly = orderItems.every((i) => i.productType === 'digital');
+
+    const freeThreshold = settings?.freeShippingThreshold ?? 1400;
+    const standardFee = settings?.standardShippingFee ?? 100;
+
+    const discountedSubtotal = Math.max(0, itemsPrice - discountAmount);
+    const shippingPrice = isDigitalOnly ? 0 : discountedSubtotal >= freeThreshold ? 0 : standardFee;
+    const taxPrice = 0;
+    const totalPrice = discountedSubtotal + shippingPrice + taxPrice;
+    const netProfit = discountedSubtotal - costTotal;
+
+    const order = await Order.create({
+      user: req.user.id,
+      items: orderItems,
+      shippingAddress,
+      paymentMethod,
+      ...(isManualMobilePay
+        ? {
+            manualPayment: {
+              provider: paymentMethod,
+              receiverNumber:
+                paymentMethod === 'bkash'
+                  ? settings?.bkashNumber || '01841411474'
+                  : settings?.nagadNumber || '01841411474',
+              senderNumber: manualPayment?.senderNumber?.trim() || '',
+              transactionId: manualPayment?.transactionId?.trim() || '',
+              verificationStatus: 'pending',
+            },
+          }
+        : {}),
+      itemsPrice,
+      couponCode: appliedCouponCode,
+      discountAmount,
+      shippingPrice,
+      taxPrice,
+      totalPrice,
+      costTotal,
+      netProfit,
+      hasDigitalItems,
+      isDigitalOnly,
+    });
+
+    if (saveCheckoutDetails) {
+      await User.findByIdAndUpdate(req.user.id, {
+        phone: shippingAddress.phone || undefined,
+        address: shippingAddress.address || undefined,
+        lastActiveAt: new Date(),
+        lastOrderAt: new Date(),
+        $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
+        savedCheckout: {
+          fullName: shippingAddress.fullName || '',
+          phone: shippingAddress.phone || '',
+          email: req.user.email || '',
+          address: shippingAddress.address || '',
+          city: shippingAddress.city || '',
+          postalCode: shippingAddress.postalCode || '',
+          country: shippingAddress.country || '',
+          preferredPaymentMethod: paymentMethod,
+          ...(paymentMethod === 'bkash' && manualPayment?.senderNumber
+            ? { bkashNumber: manualPayment.senderNumber.trim() }
+            : {}),
+          ...(paymentMethod === 'nagad' && manualPayment?.senderNumber
+            ? { nagadNumber: manualPayment.senderNumber.trim() }
+            : {}),
+        },
+      });
+    } else {
+      await User.findByIdAndUpdate(req.user.id, {
+        lastActiveAt: new Date(),
+        lastOrderAt: new Date(),
+        $inc: { totalOrdersCount: 1, totalSpentAmount: totalPrice },
+      });
+    }
+
+    cart.items = [];
+    await cart.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Order created successfully',
+      order,
+    });
+  } catch (error) {
+    // Rollback atomic stock decrements if order failed midway
+    for (const dec of decrementedItems) {
+      await Product.findByIdAndUpdate(dec.productId, { $inc: { stock: dec.quantity } }).catch(() => {});
+    }
+    const status = error.message?.includes('stock') || error.message?.includes('Coupon') || error.message?.includes('available') ? 400 : 500;
+    res.status(status).json({ message: error.message || 'Server error' });
+  }
+};
+
+// @desc    Get user's orders
+// @route   GET /api/orders
+// @access  Private
+export const getMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({ user: req.user.id })
+      .populate('items.product', 'name images')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      orders,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+// @desc    Get single order
+// @route   GET /api/orders/:id
+// @access  Private
+export const getOrderById = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id).populate('items.product', 'name images');
+
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    if (order.user.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to view this order' });
+    }
+
+    res.json({
+      success: true,
+      order,
+    });
+  } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+// @desc    Initialize automated payment gateway session for an order
+// @route   POST /api/orders/:id/automated-pay
+// @access  Private
+export const initAutomatedPayment = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.user.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    const settings = await SiteSetting.findOne();
+    if (!settings || settings.paymentMode === 'manual') {
+      return res.status(400).json({ message: 'Automated payment gateway is not enabled' });
+    }
+
+    const provider = settings.automatedGatewayProvider || 'sslcommerz';
+    const frontendOrigin = req.headers.origin || 'http://localhost:5173';
+    const backendOrigin = `${req.protocol}://${req.get('host')}`;
+
+    if (provider === 'sslcommerz') {
+      if (!settings.sslcommerzStoreId || !settings.sslcommerzStorePassword) {
+        return res.status(400).json({ message: 'SSLCommerz credentials are not configured in Admin Panel yet' });
+      }
+      const endpoint = settings.automatedGatewaySandbox
+        ? 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'
+        : 'https://securepay.sslcommerz.com/gwprocess/v4/api.php';
+
+      const params = new URLSearchParams({
+        store_id: settings.sslcommerzStoreId,
+        store_passwd: settings.sslcommerzStorePassword,
+        total_amount: String(order.totalPrice),
+        currency: 'BDT',
+        tran_id: order._id.toString(),
+        success_url: `${backendOrigin}/api/orders/payment-callback/${order._id}?status=VALID&redirect=${encodeURIComponent(frontendOrigin + '/orders')}`,
+        fail_url: `${frontendOrigin}/orders?payment=failed`,
+        cancel_url: `${frontendOrigin}/orders?payment=cancelled`,
+        cus_name: order.shippingAddress?.fullName || 'Customer',
+        cus_email: req.user.email || 'customer@pdfmart.evorisemedia.com',
+        cus_add1: order.shippingAddress?.address || 'Dhaka',
+        cus_city: order.shippingAddress?.city || 'Dhaka',
+        cus_country: order.shippingAddress?.country || 'Bangladesh',
+        cus_phone: order.shippingAddress?.phone || '01607084155',
+        shipping_method: 'NO',
+        product_name: 'PDFMart Digital Order',
+        product_category: 'Digital',
+        product_profile: 'non-physical-goods',
+      });
+
+      const gwRes = await fetch(endpoint, { method: 'POST', body: params });
+      const gwData = await gwRes.json();
+      if (gwData?.GatewayPageURL) {
+        return res.json({ success: true, gatewayUrl: gwData.GatewayPageURL, provider });
+      }
+      return res.status(400).json({ message: gwData?.failedreason || 'SSLCommerz initialization failed' });
+    }
+
+    if (provider === 'custom' && settings.customGatewayCheckoutUrl) {
+      const sep = settings.customGatewayCheckoutUrl.includes('?') ? '&' : '?';
+      const gatewayUrl = `${settings.customGatewayCheckoutUrl}${sep}orderId=${order._id}&amount=${order.totalPrice}`;
+      return res.json({ success: true, gatewayUrl, provider });
+    }
+
+    return res.status(400).json({
+      message: `Gateway "${provider}" credentials must be completed in Admin Panel → Payment Gateways`,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Automated payment initialization failed' });
+  }
+};
+
+// @desc    Payment gateway callback handler
+// @route   POST /api/orders/payment-callback/:orderId
+// @access  Public (Gateway callback)
+export const paymentCallback = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.orderId);
+    if (order) {
+      order.isPaid = true;
+      order.paidAt = new Date();
+      order.status = order.isDigitalOnly ? 'delivered' : 'processing';
+      if (order.isDigitalOnly) {
+        order.isDelivered = true;
+        order.deliveredAt = new Date();
+      }
+      order.paymentResult = {
+        id: req.body?.val_id || req.body?.tran_id || req.params.orderId,
+        status: req.query.status || 'VALID',
+        update_time: new Date().toISOString(),
+      };
+      await order.save();
+    }
+    const redirectUrl = req.query.redirect || '/';
+    res.redirect(redirectUrl);
+  } catch {
+    res.redirect('/');
+  }
+};

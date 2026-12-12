@@ -1,0 +1,1 @@
+var e=`/api`;async function t(){let t=await fetch(`${e}/settings`);if(!t.ok)throw Error(`Failed to fetch settings`);return await t.json()}async function n(t){let n=await fetch(`${e}/settings`,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify({entries:t})});if(!n.ok)throw Error(`Failed to save settings`);return await n.json()}export{n,t};

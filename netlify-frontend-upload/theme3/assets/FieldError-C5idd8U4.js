@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-ByY1xr43.js";var t=e();function n({msg:e}){return e?(0,t.jsx)(`p`,{className:`mt-1 text-xs text-red-600`,children:e}):null}export{n as t};
