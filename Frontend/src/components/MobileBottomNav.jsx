@@ -3,11 +3,13 @@ import { NavLink, Link, useLocation } from "react-router-dom";
 import { Home, LayoutGrid, Download, MessageCircle, User, X, ChevronRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { categoryAPI } from "../services/api";
 
 export default function MobileBottomNav() {
   const { isAuthenticated } = useAuth();
   const { settings } = useSettings();
+  const { t } = useLanguage();
   const location = useLocation();
   const [catDrawerOpen, setCatDrawerOpen] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -95,7 +97,7 @@ export default function MobileBottomNav() {
             }
           >
             <Home className="w-5 h-5" />
-            <span>Home</span>
+            <span>{t("home")}</span>
           </NavLink>
 
           <button
@@ -106,7 +108,7 @@ export default function MobileBottomNav() {
             }`}
           >
             <LayoutGrid className="w-5 h-5" />
-            <span>Categories</span>
+            <span>{t("categories")}</span>
           </button>
 
           <NavLink
@@ -118,7 +120,7 @@ export default function MobileBottomNav() {
             }
           >
             <Download className="w-5 h-5" />
-            <span>Downloads</span>
+            <span>{settings?.storeMode === "physical" ? t("orders") : t("downloads")}</span>
           </NavLink>
 
           <a
@@ -128,7 +130,7 @@ export default function MobileBottomNav() {
             className="flex flex-col items-center justify-center gap-0.5 h-full text-green-600"
           >
             <MessageCircle className="w-5 h-5" />
-            <span>Chat</span>
+            <span>{t("chat")}</span>
           </a>
 
           <NavLink
@@ -140,7 +142,7 @@ export default function MobileBottomNav() {
             }
           >
             <User className="w-5 h-5" />
-            <span>{isAuthenticated ? "Profile" : "Account"}</span>
+            <span>{isAuthenticated ? t("profile") : t("account")}</span>
           </NavLink>
         </div>
       </nav>

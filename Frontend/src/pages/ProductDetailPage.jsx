@@ -74,7 +74,11 @@ export default function ProductDetailPage() {
     const res = await addToCart(product._id, quantity, product);
     trackAddToCart(product, quantity);
     if (res?.success) {
-      navigate("/checkout");
+      if (!isAuthenticated && settings?.enableGuestCheckout === false) {
+        navigate("/login?redirect=/checkout");
+      } else {
+        navigate("/checkout");
+      }
     }
   };
 

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { orderAPI } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
 import { Package, Download, FileText, ExternalLink } from "lucide-react";
@@ -21,6 +22,7 @@ export default function MyOrders() {
   const [lookingUp, setLookingUp] = useState(false);
   const { isAuthenticated } = useAuth();
   const { settings } = useSettings();
+  const { t } = useLanguage();
 
   const filteredOrders = useMemo(() => {
     let list = [...orders];
@@ -45,10 +47,12 @@ export default function MyOrders() {
   useEffect(() => {
     if (isAuthenticated) {
       fetchOrders();
-    } else {
+    } else if (settings?.enableGuestCheckout !== false) {
       fetchGuestOrders();
+    } else {
+      setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, settings?.enableGuestCheckout]);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -113,6 +117,21 @@ export default function MyOrders() {
     return list;
   }, [orders, settings]);
 
+  if (!isAuthenticated && settings?.enableGuestCheckout === false) {
+    return (
+      <div className="container mx-auto px-4 py-12 text-center">
+        <Package className="h-14 w-14 text-gray-300 mx-auto mb-3" />
+        <p className="text-gray-600 text-lg mb-4">Please sign in to view your orders &amp; downloads</p>
+        <Link
+          to="/login?redirect=/orders"
+          className="inline-block px-6 py-2.5 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700"
+        >
+          {t("login")}
+        </Link>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -129,7 +148,7 @@ export default function MyOrders() {
         <div className="flex items-center gap-3">
           <Package className="h-8 w-8 text-red-500" />
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">My Downloads &amp; Orders</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">{t("myDownloads")}</h1>
             {!isAuthenticated && (
               <p className="text-xs text-gray-500">
                 No account needed — your guest purchases are saved here, or look up by phone number anytime.

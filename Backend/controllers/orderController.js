@@ -25,6 +25,9 @@ export const createOrder = async (req, res) => {
     }
 
     const settings = await SiteSetting.findOne();
+    if (!req.user && settings && settings.enableGuestCheckout === false) {
+      return res.status(401).json({ message: 'Please sign in to place an order (Guest checkout is currently disabled).' });
+    }
     const isManualMobilePay = ['bkash', 'nagad'].includes(paymentMethod);
     const manualAllowed = !settings || settings.paymentMode !== 'automated';
 

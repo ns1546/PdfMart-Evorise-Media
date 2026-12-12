@@ -148,7 +148,7 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
           <TextField label="WhatsApp Support URL" value={settings.storeWhatsapp} onChange={(v) => updateField("storeWhatsapp", v)} />
           <TextField label="YouTube Channel URL" value={settings.socialYoutube} onChange={(v) => updateField("socialYoutube", v)} />
         </div>
-        <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-3 border-t space-y-3">
           <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
             <input
               type="checkbox"
@@ -158,9 +158,111 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
             />
             Enable Authentic Customer Reviews (Text &amp; Star Rating Only — No Image Sharing)
           </label>
-          <span className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500">
             Uncheck anytime to hide &amp; deactivate product reviews across the store.
-          </span>
+          </p>
+        </div>
+
+        {/* Guest Checkout Toggle + Clear Behavior Explanation */}
+        <div className="pt-3 border-t space-y-2">
+          <label className="inline-flex items-center gap-2 text-sm font-bold text-gray-900 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={settings.enableGuestCheckout !== false}
+              onChange={(e) => updateField("enableGuestCheckout", e.target.checked)}
+              className="w-4 h-4 accent-red-600"
+            />
+            Enable Account-less (Guest) Orders &amp; Instant Guest Access
+          </label>
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+            <p>
+              <strong>When Enabled:</strong> Visitors can click <em>Buy Now</em> or <em>Checkout</em> without creating an account, recover PDFs/orders via Phone, Email, TrxID, or Order ID, and automatically link guest orders if they sign up later.
+            </p>
+            <p>
+              <strong>When Disabled:</strong> Customers must sign in or register before accessing Checkout or placing an order.
+            </p>
+          </div>
+        </div>
+
+        {/* Language & Store Mode Controls */}
+        <div className="pt-3 border-t grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Default Storefront Language (English / বাংলা)
+            </label>
+            <select
+              value={settings.defaultLanguage || "en"}
+              onChange={(e) => updateField("defaultLanguage", e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+            >
+              <option value="en">English (Default)</option>
+              <option value="bn">বাংলা (Bangla Default)</option>
+            </select>
+            <p className="text-[11px] text-gray-500 mt-1">
+              Visitors can still switch EN / বাংলা anytime using the header toggle.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Store Type / Mode (Switch PDF Store ↔ General Store)
+            </label>
+            <select
+              value={settings.storeMode || "digital"}
+              onChange={(e) => updateField("storeMode", e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+            >
+              <option value="digital">Digital PDF / eBook Store</option>
+              <option value="physical">General Physical E-Commerce Store</option>
+              <option value="hybrid">Hybrid (Both Digital PDFs &amp; Physical Products)</option>
+            </select>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    storeMode: "physical",
+                    enableCOD: true,
+                    navShopText: "Shop All",
+                    navOrdersText: "My Orders",
+                    searchPlaceholder: "Search products...",
+                    categoriesLabel: "Categories",
+                    categoriesTitle: "Browse Categories",
+                    flashSalesTitle: "Flash Sales",
+                    bestSellingTitle: "Best Selling Products",
+                    exploreTitle: "Explore Our Products",
+                    newArrivalTitle: "New Arrivals",
+                  }))
+                }
+                className="px-2.5 py-1 rounded bg-gray-900 text-white text-[11px] font-semibold hover:bg-black"
+              >
+                Switch Labels to General Store
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    storeMode: "digital",
+                    enableCOD: false,
+                    navShopText: "All PDFs",
+                    navOrdersText: "📥 My Downloads",
+                    searchPlaceholder: "Search PDF books, guides, templates...",
+                    categoriesLabel: "PDF Categories",
+                    categoriesTitle: "Browse PDF Library",
+                    flashSalesTitle: "Flash PDF Offers",
+                    bestSellingTitle: "Best Selling PDFs",
+                    exploreTitle: "Explore Our PDF Collection",
+                    newArrivalTitle: "New PDF Releases",
+                  }))
+                }
+                className="px-2.5 py-1 rounded bg-red-600 text-white text-[11px] font-semibold hover:bg-red-700"
+              >
+                Switch Labels to PDF Store
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

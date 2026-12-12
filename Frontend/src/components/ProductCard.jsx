@@ -2,6 +2,7 @@ import { FaHeart, FaRegEye, FaStar, FaTrash, FaShoppingCart } from "react-icons/
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { useSettings } from "../context/SettingsContext";
+import { useLanguage } from "../context/LanguageContext";
 import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
@@ -11,6 +12,7 @@ function ProductCard({ product, variant = "default" }) {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { settings } = useSettings();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   // Handle both old and new product structure
@@ -157,7 +159,7 @@ function ProductCard({ product, variant = "default" }) {
                 stock > 0 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"
               }`}
             >
-              {stock > 0 ? `Qty: ${stock}` : "Out of Stock"}
+              {stock > 0 ? `${t("qty")}: ${stock}` : t("outOfStock")}
             </span>
           </div>
         </div>
@@ -168,8 +170,8 @@ function ProductCard({ product, variant = "default" }) {
             <button
               type="button"
               onClick={handleAddToCart}
-              title="Add to Cart"
-              aria-label="Add to Cart"
+              title={t("addToCart")}
+              aria-label={t("addToCart")}
               className="p-2 sm:p-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 transition flex-shrink-0"
             >
               <FaShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -179,7 +181,7 @@ function ProductCard({ product, variant = "default" }) {
               onClick={handleBuyNow}
               className="flex-1 py-1.5 sm:py-2 px-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm transition text-center"
             >
-              Buy Now
+              {t("buyNow")}
             </button>
           </div>
         )}

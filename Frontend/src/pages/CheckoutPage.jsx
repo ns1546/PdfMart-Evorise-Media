@@ -55,6 +55,12 @@ const CheckoutPage = () => {
   }));
 
   useEffect(() => {
+    if (!isAuthenticated && settings?.enableGuestCheckout === false) {
+      navigate("/login?redirect=/checkout");
+      toast.info("Please sign in to complete your order");
+      return;
+    }
+
     if (cart.items.length === 0) {
       navigate("/cart");
       return;
