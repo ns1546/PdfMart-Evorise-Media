@@ -27,6 +27,7 @@ import CheckoutPage from "../pages/CheckoutPage";
 // Components
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import MobileBottomNav from "../components/MobileBottomNav";
 import TrackingScripts from "../components/TrackingScripts";
 
 const basename = typeof window !== 'undefined' && window.location.pathname.startsWith('/theme2') ? '/theme2' : '';
@@ -66,7 +67,10 @@ function AppRoutes() {
         <Route path="/mobile-app" element={<MobileAppComingSoon />} />
         <Route path="*" element={<Home />} />
       </Routes>
-      <Footer />
+      <div className="pb-14 lg:pb-0">
+        <Footer />
+      </div>
+      <MobileBottomNav />
     </Router>
   );
 }

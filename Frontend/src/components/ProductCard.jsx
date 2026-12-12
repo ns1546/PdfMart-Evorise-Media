@@ -1,5 +1,4 @@
-import { FaHeart, FaRegEye, FaStar, FaTrash } from "react-icons/fa";
-import { useState } from "react";
+import { FaHeart, FaRegEye, FaStar, FaTrash, FaShoppingCart } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { useNavigate } from "react-router-dom";
@@ -8,7 +7,6 @@ import { resolveImageUrl } from "../utils/imageUrl";
 import { trackAddToCart } from "../services/analytics";
 
 function ProductCard({ product, variant = "default" }) {
-  const [hovered, setHovered] = useState(false);
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const navigate = useNavigate();
@@ -29,6 +27,14 @@ function ProductCard({ product, variant = "default" }) {
     e.stopPropagation();
     addToCart(product._id || product.id, 1, product);
     trackAddToCart(product, 1);
+  };
+
+  const handleBuyNow = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(product._id || product.id, 1, product);
+    trackAddToCart(product, 1);
+    navigate("/checkout");
   };
 
   const handleWishlistToggle = (e) => {
@@ -55,19 +61,17 @@ function ProductCard({ product, variant = "default" }) {
 
   return (
     <div
-      className="relative bg-white rounded-xl border flex flex-col transition-shadow hover:shadow-lg cursor-pointer w-full max-w-[280px] mx-auto"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      className="relative bg-white rounded-xl border border-gray-200 flex flex-col transition-shadow hover:shadow-lg cursor-pointer w-full max-w-[280px] mx-auto overflow-hidden"
     >
       {/* Discount badge */}
       {discount > 0 && (
-        <span className="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded z-10">
+        <span className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 bg-red-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full z-10 shadow-sm">
           -{discount}%
         </span>
       )}
 
       {/* Action icons */}
-      <div className="absolute top-4 right-4 flex gap-2 z-10">
+      <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 flex gap-1.5 z-10">
         {variant === "wishlist" ? (
           <button
             onClick={handleRemoveFromWishlist}
@@ -103,7 +107,7 @@ function ProductCard({ product, variant = "default" }) {
       </div>
 
       {/* Product image */}
-      <div className="flex-1 flex items-center justify-center mb-2 p-4 min-h-[200px] sm:min-h-[220px]">
+      <div className="flex items-center justify-center p-2.5 sm:p-4 aspect-square sm:aspect-auto sm:min-h-[190px] bg-gray-50/50">
         <img
           src={image || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&fit=crop"}
           alt={name}
@@ -111,38 +115,54 @@ function ProductCard({ product, variant = "default" }) {
             e.currentTarget.onerror = null;
             e.currentTarget.src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&fit=crop";
           }}
-          className="w-full h-full object-contain max-h-32 sm:max-h-40"
+          className="w-full h-full object-contain max-h-36 sm:max-h-40"
         />
       </div>
 
       {/* Product info */}
-      <div className="px-3 sm:px-4 pb-3 sm:pb-4">
-        <div className="font-semibold text-xs sm:text-sm mb-2 line-clamp-2 min-h-[2.5rem]">{name}</div>
-        <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <span className="text-red-600 font-bold text-base sm:text-lg">{formatPrice(price)}</span>
-          {oldPrice && oldPrice > price && (
-            <span className="text-gray-400 line-through text-xs sm:text-sm">
-              {formatPrice(oldPrice)}
-            </span>
-          )}
+      <div className="px-2.5 sm:px-4 pt-2 pb-2.5 sm:pb-4 flex flex-col flex-1 justify-between">
+        <div>
+          <div className="font-semibold text-xs sm:text-sm mb-1.5 line-clamp-2 min-h-[2.25rem] text-gray-900 leading-snug">
+            {name}
+          </div>
+          <div className="flex items-baseline gap-1.5 sm:gap-2 mb-1.5 flex-wrap">
+            <span className="text-red-600 font-bold text-sm sm:text-lg">{formatPrice(price)}</span>
+            {oldPrice && oldPrice > price && (
+              <span className="text-gray-400 line-through text-[11px] sm:text-sm">
+                {formatPrice(oldPrice)}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-0.5 sm:gap-1 text-yellow-500 text-[11px] sm:text-xs mb-2.5">
+            {[...Array(5)].map((_, i) => (
+              <FaStar key={i} className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${i < Math.floor(rating) ? "fill-current" : "text-gray-300"}`} />
+            ))}
+            <span className="text-gray-500 ml-1 text-[11px]">({reviews})</span>
+          </div>
         </div>
-        <div className="flex items-center gap-1 text-yellow-500 text-xs sm:text-sm">
-          {[...Array(5)].map((_, i) => (
-            <FaStar key={i} className={`h-3 w-3 sm:h-4 sm:w-4 ${i < Math.floor(rating) ? "fill-current" : "text-gray-300"}`} />
-          ))}
-          <span className="text-gray-600 ml-1 sm:ml-2 text-xs sm:text-sm">({reviews})</span>
-        </div>
-      </div>
 
-      {/* Add to Cart overlay on hover */}
-      {hovered && variant === "default" && (
-        <button
-          onClick={handleAddToCart}
-          className="absolute left-4 right-4 bottom-4 py-2 bg-gray-900 text-white rounded font-semibold hover:bg-gray-800 transition z-10"
-        >
-          Add To Cart
-        </button>
-      )}
+        {/* Always-visible mobile-friendly Cart + Buy Now actions */}
+        {variant === "default" && (
+          <div className="flex items-center gap-1.5 sm:gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              title="Add to Cart"
+              aria-label="Add to Cart"
+              className="p-2 sm:p-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 transition flex-shrink-0"
+            >
+              <FaShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="flex-1 py-1.5 sm:py-2 px-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm transition text-center"
+            >
+              Buy Now
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

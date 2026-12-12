@@ -55,8 +55,8 @@ function Navbar() {
   const navbarCustomPages = (customPages || []).filter((p) => p.showInNavbar);
 
   return (
-    <header className="w-full border-b bg-white relative z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+    <header className="w-full border-b bg-white sticky top-0 z-40 shadow-xs">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-4 lg:py-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         {/* Left - Logo / Store Name */}
         <Link to="/" className="flex items-center gap-2.5 order-1">
           {settings?.storeLogoUrl ? (

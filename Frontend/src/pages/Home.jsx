@@ -132,7 +132,7 @@ export default function Home() {
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 {flashDeals.map((p) => (
-                  <Link key={p._id} to={`/product/${p._id}`} className="flex-shrink-0">
+                  <Link key={p._id} to={`/product/${p._id}`} className="flex-shrink-0 w-[165px] sm:w-[225px] md:w-[240px]">
                     <ProductCard product={p} />
                   </Link>
                 ))}
@@ -188,7 +188,7 @@ export default function Home() {
               label={settings?.bestSellingLabel || "This Month"}
               title={settings?.bestSellingTitle || "Best Selling Products"}
             />
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
               {bestSelling.map((p) => (
                 <Link key={p._id} to={`/product/${p._id}`}>
                   <ProductCard product={p} />
@@ -210,7 +210,7 @@ export default function Home() {
               label={settings?.exploreLabel || "Our Products"}
               title={settings?.exploreTitle || "Explore Our Products"}
             />
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
               {exploreProducts.map((p) => (
                 <Link key={p._id} to={`/product/${p._id}`}>
                   <ProductCard product={p} />

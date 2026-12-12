@@ -95,10 +95,26 @@ export default function HeroSection() {
   const bannerImage = resolveImageUrl(currentBanner.imageUrl, DEFAULT_BANNER.imageUrl);
 
   return (
-    <section className="w-full max-w-7xl mx-auto mt-4 sm:mt-6 px-4 sm:px-0">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-        {/* Left Categories (Collapsible button on mobile, always open on desktop) */}
-        <div className="lg:col-span-3 bg-white rounded-lg border border-neutral p-3 sm:p-4 lg:p-6">
+    <section className="w-full max-w-7xl mx-auto mt-3 sm:mt-6 px-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
+        {/* Left Categories (Below Hero on mobile with quick horizontal pills + button, Left sidebar on desktop) */}
+        <div className="order-2 lg:order-1 lg:col-span-3 bg-white rounded-xl border border-neutral p-3 sm:p-4 lg:p-6">
+          {/* Mobile Quick Horizontal Scrollable Category Strip */}
+          {!loading && categories.length > 0 && (
+            <div className="lg:hidden flex items-center gap-2 overflow-x-auto pb-2.5 mb-2 border-b border-gray-100" style={{ scrollbarWidth: "none" }}>
+              {categories.slice(0, 10).map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/explore?category=${cat.slug}`}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-red-50 hover:text-red-600 text-xs font-semibold text-gray-800 whitespace-nowrap flex-shrink-0 border border-gray-200"
+                >
+                  {cat.icon && cat.icon !== "Package" && <span>{cat.icon}</span>}
+                  <span>{cat.name}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setMobileCatOpen((prev) => !prev)}
@@ -166,10 +182,10 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Right Hero Banner Slider */}
-        <div className="lg:col-span-9 relative rounded-xl overflow-hidden shadow-lg">
+        {/* Right Hero Banner Slider (Shown first on mobile like mobile shopping apps) */}
+        <div className="order-1 lg:order-2 lg:col-span-9 relative rounded-xl overflow-hidden shadow-md sm:shadow-lg">
           <div 
-            className="relative h-[300px] sm:h-[400px] md:h-[450px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
+            className="relative h-[195px] sm:h-[340px] md:h-[420px] lg:h-[500px] bg-cover bg-center transition-all duration-700"
             style={{
               backgroundImage: `url('${bannerImage}')`
             }}
@@ -180,24 +196,24 @@ export default function HeroSection() {
             {/* Content */}
             <div className="relative h-full flex items-center p-4 sm:p-6 md:p-8 lg:p-12">
               <div className="text-white max-w-xl">
-                <div className="flex items-center gap-2 mb-3 sm:mb-4">
-                  <div className="w-0.5 sm:w-1 h-8 sm:h-12 bg-white rounded-full"></div>
-                  <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white/90">
+                <div className="flex items-center gap-2 mb-1.5 sm:mb-4">
+                  <div className="w-0.5 sm:w-1 h-5 sm:h-12 bg-white rounded-full"></div>
+                  <span className="text-[10px] sm:text-sm font-semibold uppercase tracking-wider text-white/90">
                     {currentBanner.tag || "New Collection"}
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-3 sm:mb-4 leading-tight">
+                <h1 className="text-lg sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-1.5 sm:mb-4 leading-tight line-clamp-2">
                   {currentBanner.title}
                 </h1>
-                <p className="text-sm sm:text-base md:text-lg lg:text-xl mb-4 sm:mb-6 lg:mb-8 text-white/90 leading-relaxed line-clamp-2">
+                <p className="text-xs sm:text-base md:text-lg lg:text-xl mb-3 sm:mb-6 lg:mb-8 text-white/90 leading-snug sm:leading-relaxed line-clamp-2">
                   {currentBanner.subtitle}
                 </p>
                 <Link
                   to={currentBanner.link || "/explore"}
-                  className="inline-flex items-center gap-2 bg-white text-gray-900 px-6 sm:px-8 lg:px-10 py-2.5 sm:py-3 lg:py-4 rounded-lg font-bold text-sm sm:text-base lg:text-lg hover:bg-gray-100 transition-all duration-300 shadow-2xl hover:shadow-3xl transform hover:-translate-y-1 hover:scale-105 border-2 sm:border-4 border-white/30 backdrop-blur-sm"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-gray-900 px-4 sm:px-8 lg:px-10 py-1.5 sm:py-3 lg:py-4 rounded-lg font-bold text-xs sm:text-base lg:text-lg hover:bg-gray-100 transition-all duration-300 shadow-lg border border-white/30"
                 >
                   {currentBanner.ctaText || "Shop Now"}
-                  <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
                 </Link>
               </div>
             </div>
