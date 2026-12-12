@@ -28,6 +28,7 @@ import CheckoutPage from "../pages/CheckoutPage";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import MobileBottomNav from "../components/MobileBottomNav";
+import StickyCartBar from "../components/StickyCartBar";
 import TrackingScripts from "../components/TrackingScripts";
 
 const basename = typeof window !== 'undefined' && window.location.pathname.startsWith('/theme2') ? '/theme2' : '';
@@ -67,9 +68,10 @@ function AppRoutes() {
         <Route path="/mobile-app" element={<MobileAppComingSoon />} />
         <Route path="*" element={<Home />} />
       </Routes>
-      <div className="pb-14 lg:pb-0">
+      <div className="pb-28 lg:pb-16">
         <Footer />
       </div>
+      <StickyCartBar />
       <MobileBottomNav />
     </Router>
   );
