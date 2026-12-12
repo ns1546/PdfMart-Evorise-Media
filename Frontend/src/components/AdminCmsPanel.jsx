@@ -301,6 +301,113 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
             </span>
           </div>
         </div>
+
+        {/* Flash Sale Countdown Control (Create / Edit Timing / Delete) */}
+        <div className="pt-3 border-t">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span className="text-sm font-bold text-gray-800">Flash Sale Countdown Timer</span>
+              <p className="text-xs text-gray-500">
+                Create, set end date/time or quick duration, or delete the Flash Sale countdown shown on the Home page.
+              </p>
+            </div>
+            {settings.flashSaleCountdownEnabled === false ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const defaultEnd = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
+                  setSettings((prev) => ({
+                    ...prev,
+                    flashSaleCountdownEnabled: true,
+                    flashSaleEndTime: defaultEnd,
+                    flashSaleCountdownLabel: prev.flashSaleCountdownLabel || "Ends in",
+                  }));
+                }}
+                className="text-xs px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Create Flash Countdown
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setSettings((prev) => ({
+                    ...prev,
+                    flashSaleCountdownEnabled: false,
+                    flashSaleEndTime: "",
+                  }))
+                }
+                className="text-xs px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg font-semibold flex items-center gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete Countdown
+              </button>
+            )}
+          </div>
+
+          {settings.flashSaleCountdownEnabled !== false && (
+            <div className="p-4 rounded-xl border bg-gray-50 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <TextField
+                  label="Countdown Label"
+                  value={settings.flashSaleCountdownLabel || "Ends in"}
+                  onChange={(v) => updateField("flashSaleCountdownLabel", v)}
+                  placeholder="Ends in"
+                />
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    End Date &amp; Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={
+                      settings.flashSaleEndTime
+                        ? new Date(
+                            new Date(settings.flashSaleEndTime).getTime() -
+                              new Date().getTimezoneOffset() * 60000
+                          )
+                            .toISOString()
+                            .slice(0, 16)
+                        : ""
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      updateField(
+                        "flashSaleEndTime",
+                        val ? new Date(val).toISOString() : ""
+                      );
+                    }}
+                    className="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-red-500 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-gray-600">Quick Set Timing:</span>
+                {[
+                  { label: "+1 Hour", hours: 1 },
+                  { label: "+3 Hours", hours: 3 },
+                  { label: "+12 Hours", hours: 12 },
+                  { label: "+24 Hours", hours: 24 },
+                  { label: "+3 Days", hours: 72 },
+                  { label: "+7 Days", hours: 168 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      updateField(
+                        "flashSaleEndTime",
+                        new Date(Date.now() + preset.hours * 3600 * 1000).toISOString()
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-md bg-white border border-gray-300 hover:border-red-500 hover:text-red-600 text-xs font-semibold transition"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div className="pt-3 border-t">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-bold text-gray-800">Service Feature Cards (Add / Edit / Delete)</span>

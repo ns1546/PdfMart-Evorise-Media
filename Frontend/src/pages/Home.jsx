@@ -96,20 +96,43 @@ export default function Home() {
         {/* FLASH SALES */}
         {flashDeals.length > 0 && (
           <section className="mt-6 sm:mt-8 lg:mt-10">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-4">
-              <SectionHeaderBlock
-                label={settings?.flashSalesLabel || "Today's"}
-                title={settings?.flashSalesTitle || "Flash Sales"}
+            {/* Mobile Compact Header + Countdown + View All > */}
+            <div className="md:hidden mb-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-gray-900">
+                  {settings?.flashSalesTitle || "Flash PDF Offers"}
+                </h2>
+                <Link to="/explore?sortBy=discount" className="text-xs font-semibold text-red-600 hover:underline">
+                  View All &gt;
+                </Link>
+              </div>
+              <CountdownTimer
+                compact
+                enabled={settings?.flashSaleCountdownEnabled !== false}
+                endTime={settings?.flashSaleEndTime}
+                label={settings?.flashSaleCountdownLabel || "Ends in"}
               />
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 w-full sm:w-auto">
-                <CountdownTimer minutes={180} />
+            </div>
+
+            {/* Desktop Header */}
+            <div className="hidden md:flex items-center justify-between mb-6 gap-4">
+              <SectionHeaderBlock
+                label={settings?.flashSalesLabel || "Today's Deals"}
+                title={settings?.flashSalesTitle || "Flash PDF Offers"}
+              />
+              <div className="flex items-center gap-6">
+                <CountdownTimer
+                  enabled={settings?.flashSaleCountdownEnabled !== false}
+                  endTime={settings?.flashSaleEndTime}
+                  label={settings?.flashSaleCountdownLabel || "Ends in"}
+                />
                 <div className="flex items-center gap-2">
                   <button
                     className="p-2 rounded-full border hover:bg-gray-100 transition-colors"
                     aria-label="Scroll Left"
                     onClick={() => scrollFlash(-1)}
                   >
-                    <svg width="18" height="18" className="sm:w-5 sm:h-5" fill="none">
+                    <svg width="20" height="20" fill="none">
                       <path d="M12 16l-4-4 4-4" stroke="#333" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </button>
@@ -118,31 +141,32 @@ export default function Home() {
                     aria-label="Scroll Right"
                     onClick={() => scrollFlash(1)}
                   >
-                    <svg width="18" height="18" className="sm:w-5 sm:h-5" fill="none">
+                    <svg width="20" height="20" fill="none">
                       <path d="M8 8l4 4-4 4" stroke="#333" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </button>
                 </div>
               </div>
             </div>
+
             <div className="relative">
               <div
                 id="flash-scroll"
-                className="flex gap-3 sm:gap-4 transition-all duration-300 overflow-x-auto scrollbar-hide pb-2"
+                className="grid grid-cols-2 gap-2.5 md:flex md:gap-4 transition-all duration-300 md:overflow-x-auto scrollbar-hide pb-2"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
               >
                 {flashDeals.map((p) => (
-                  <Link key={p._id} to={`/product/${p._id}`} className="flex-shrink-0 w-[165px] sm:w-[225px] md:w-[240px]">
+                  <Link key={p._id} to={`/product/${p._id}`} className="md:flex-shrink-0 md:w-[240px]">
                     <ProductCard product={p} />
                   </Link>
                 ))}
               </div>
-              <div className="flex justify-center mt-4 sm:mt-6">
+              <div className="hidden md:flex justify-center mt-6">
                 <Link
                   to="/explore"
-                  className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-md bg-red-500 text-white font-semibold text-sm sm:text-base lg:text-lg hover:bg-red-600 transition"
+                  className="px-8 py-3 rounded-md bg-red-500 text-white font-semibold text-base lg:text-lg hover:bg-red-600 transition"
                 >
-                  {settings?.flashSalesCtaText || "View All Products"}
+                  {settings?.flashSalesCtaText || "Browse All PDFs"}
                 </Link>
               </div>
             </div>
