@@ -105,6 +105,9 @@ export default function AdminEmailPanel() {
       setLogs(data.logs || []);
       if (data.stats) setStats(data.stats);
       setProducts(prodRes.data?.products || []);
+      if (!campaignProductId && prodRes.data?.products?.length > 0) {
+        setCampaignProductId(prodRes.data.products[0]._id);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to load email engine");
     } finally {

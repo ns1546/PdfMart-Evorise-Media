@@ -24,7 +24,7 @@ function ProductCard({ product, variant = "default" }) {
   const price = product.discount
     ? product.price * (1 - product.discount / 100)
     : product.price;
-  const oldPrice = product.oldPrice || product.price;
+  const oldPrice = product.discount ? product.price : product.oldPrice;
   const discount = product.discount || 0;
   const hasRealReviewsList = Array.isArray(product.reviewsList);
   const reviews = hasRealReviewsList ? product.reviewsList.length : 0;
@@ -139,7 +139,7 @@ function ProductCard({ product, variant = "default" }) {
       {/* Product info */}
       <div className="px-2.5 sm:px-4 pt-2 pb-2.5 sm:pb-4 flex flex-col flex-1 justify-between">
         <div>
-          <div className="font-semibold text-xs sm:text-sm mb-1.5 line-clamp-2 min-h-[2.25rem] text-gray-900 leading-snug">
+          <div className="font-semibold text-xs sm:text-sm mb-1.5 line-clamp-2 overflow-hidden leading-[1.2rem] sm:leading-[1.35rem] max-h-[2.4rem] sm:max-h-[2.7rem] text-gray-900">
             {name}
           </div>
           <div className="flex items-baseline gap-1.5 sm:gap-2 mb-1.5 flex-wrap">

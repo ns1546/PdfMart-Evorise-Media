@@ -53,11 +53,11 @@ export default function MobileBottomNav() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Link
                 to="/explore"
                 onClick={() => setCatDrawerOpen(false)}
-                className="col-span-2 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm"
+                className="sm:col-span-2 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm"
               >
                 <span>All PDFs &amp; Bundles</span>
                 <ChevronRight className="w-4 h-4" />

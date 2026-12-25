@@ -201,13 +201,13 @@ const CartPage = () => {
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder="Enter Coupon Code (e.g. SAVE10)"
-                  className="flex-1 border rounded-md h-12 px-3 text-sm bg-white"
+                  placeholder="Coupon code (e.g. EVORISE10)"
+                  className="flex-1 min-w-0 border rounded-md h-12 px-3 text-sm bg-white"
                 />
                 <button
                   type="submit"
                   disabled={applyingCoupon}
-                  className="bg-red-500 text-white px-5 py-1 rounded-md hover:bg-red-600 h-12 text-sm font-semibold disabled:opacity-50"
+                  className="bg-red-500 text-white px-4 py-1 rounded-md hover:bg-red-600 h-12 text-sm font-semibold whitespace-nowrap disabled:opacity-50"
                 >
                   {applyingCoupon ? "Checking..." : "Apply Coupon"}
                 </button>

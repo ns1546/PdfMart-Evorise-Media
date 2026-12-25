@@ -205,8 +205,10 @@ export default function ProductDetailPage() {
 
           <div className="flex items-center gap-3 mb-2">
             <p className="text-red-500 text-2xl font-bold">{formatPrice(finalPrice)}</p>
-            {product.oldPrice > finalPrice && (
-              <p className="text-gray-400 line-through text-lg">{formatPrice(product.oldPrice)}</p>
+            {(product.discount ? product.price : product.oldPrice) > finalPrice && (
+              <p className="text-gray-400 line-through text-lg">
+                {formatPrice(product.discount ? product.price : product.oldPrice)}
+              </p>
             )}
             {product.discount > 0 && (
               <span className="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">

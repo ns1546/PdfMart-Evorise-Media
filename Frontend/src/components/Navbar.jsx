@@ -139,10 +139,10 @@ function Navbar() {
           <form onSubmit={handleSearch} className="relative flex-1 flex items-center">
             <input
               type="text"
-              placeholder={tr(settings?.searchPlaceholder || t("searchPlaceholder"))}
+              placeholder={lang === "bn" ? "পিডিএফ খুঁজুন..." : "Search PDFs, guides..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border-2 border-red-500/80 pl-3.5 pr-20 py-1.5 text-sm focus:outline-none focus:border-red-600 bg-white"
+              className="w-full rounded-full border-2 border-red-500/80 pl-3.5 pr-[86px] py-1.5 text-sm focus:outline-none focus:border-red-600 bg-white"
             />
             <button
               type="submit"
@@ -170,18 +170,18 @@ function Navbar() {
       </div>
 
       {/* DESKTOP HEADER (lg+) */}
-      <div className="hidden lg:flex max-w-7xl mx-auto px-6 lg:px-8 py-4 lg:py-5 items-center justify-between gap-4">
+      <div className="hidden lg:flex max-w-[1360px] mx-auto px-4 xl:px-6 py-3.5 items-center justify-between gap-3 xl:gap-4">
         {/* Left - Logo / Store Name */}
-        <Link to="/" className="flex items-center gap-2.5 order-1">
+        <Link to="/" className="flex items-center gap-2 order-1 flex-shrink-0">
           {settings?.storeLogoUrl ? (
             <img
               src={resolveImageUrl(settings.storeLogoUrl, "/pdfmart-logo.png")}
               alt={settings?.storeName || "PDFMart"}
-              className="h-11 sm:h-14 w-auto object-contain"
+              className="h-10 xl:h-12 w-auto object-contain"
             />
           ) : (
             <div>
-              <span className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 block leading-none">
+              <span className="text-2xl font-bold tracking-tight text-gray-900 block leading-none">
                 {settings?.storeName || "PDFMart"}
               </span>
               {settings?.storeDomain && (
@@ -194,42 +194,42 @@ function Navbar() {
         </Link>
 
         {/* Middle - Dynamic Nav Links */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold order-2 flex-wrap">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-4 text-[13px] font-semibold order-2 min-w-0">
           {navItems.map((item, idx) => (
             <NavLink
               key={idx}
               to={item.path || "/"}
               className={
                 item.highlight === "orange"
-                  ? "text-orange-600 hover:text-orange-700 transition-colors font-bold"
+                  ? "text-orange-600 hover:text-orange-700 transition-colors font-bold whitespace-nowrap"
                   : item.highlight === "amber"
-                  ? "text-amber-600 hover:text-amber-700 transition-colors font-bold"
-                  : "hover:text-red-600 transition-colors"
+                  ? "text-amber-600 hover:text-amber-700 transition-colors font-bold whitespace-nowrap"
+                  : "hover:text-red-600 transition-colors whitespace-nowrap"
               }
             >
               {item.label ? tr(item.label) : ""}
             </NavLink>
           ))}
           {navbarCustomPages.map((pg) => (
-            <NavLink key={pg._id} to={`/p/${pg.slug}`} className="hover:text-red-600 transition-colors">
-              {pg.title}
+            <NavLink key={pg._id} to={`/p/${pg.slug}`} className="hover:text-red-600 transition-colors whitespace-nowrap">
+              {pg.title === "How Instant PDF Download Works" ? "How It Works" : pg.title}
             </NavLink>
           ))}
-          <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1">
-            {tr(settings?.navOrdersText || "📥 My Downloads")}
+          <NavLink to="/orders" className="hover:text-red-600 transition-colors flex items-center gap-1 whitespace-nowrap">
+            {tr(settings?.navOrdersText || "My Orders")}
           </NavLink>
           {user?.role === "admin" && (
             <NavLink
               to="/admin"
-              className="px-3 py-1.5 rounded-lg bg-gray-900 text-white hover:bg-black transition-all flex items-center gap-1.5 text-xs font-bold shadow-md shadow-black/10"
+              className="px-2.5 py-1 rounded-lg bg-gray-900 text-white hover:bg-black transition-all flex items-center gap-1 text-xs font-bold shadow-sm whitespace-nowrap"
             >
-              👑 Admin Panel
+              Admin
             </NavLink>
           )}
         </nav>
 
-        {/* Right - Search + Icons + Mobile Menu Button */}
-        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 relative order-3 w-full sm:w-auto">
+        {/* Right - Search + Icons */}
+        <div className="flex items-center gap-2 xl:gap-3 relative order-3 flex-shrink-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen((o) => !o)}
@@ -244,9 +244,9 @@ function Navbar() {
               placeholder={tr(settings?.searchPlaceholder || t("searchPlaceholder"))}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-40 md:w-48 lg:w-56 xl:w-64 rounded-md border-2 px-3 sm:px-4 py-2 sm:py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-40 xl:w-52 rounded-md border px-3 pr-8 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
-            <Search className="absolute right-2 sm:right-3 top-2.5 sm:top-3 h-4 w-4 sm:h-5 sm:w-5 text-gray-500 pointer-events-none" />
+            <Search className="absolute right-2.5 top-2 h-4 w-4 text-gray-500 pointer-events-none" />
           </form>
 
           <div

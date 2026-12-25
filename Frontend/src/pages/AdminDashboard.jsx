@@ -954,7 +954,7 @@ export default function AdminDashboard() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 mt-6">
         {/* Navigation Tabs */}
-        <div className="flex gap-2 border-b overflow-x-auto scrollbar-hide pb-2">
+        <div className="flex flex-wrap gap-1.5 border-b pb-2.5">
           {[
             { id: "dashboard", label: "Overview", icon: LayoutDashboard },
             { id: "analytics", label: "Profit & Analytics", icon: TrendingUp },
@@ -1095,7 +1095,7 @@ export default function AdminDashboard() {
                               {ord.deliveryEmail || ord.guestEmail || ord.user?.email || "N/A"}
                             </p>
                             </td>
-                            <td className="p-3 font-semibold text-red-600">
+                            <td className="p-3 font-semibold text-red-600 whitespace-nowrap">
                               {formatPrice(ord.totalPrice)}
                             </td>
                             <td className="p-3">
@@ -1239,7 +1239,7 @@ export default function AdminDashboard() {
                           <td className="p-3 text-gray-700">
                             {p.category?.name || "Uncategorized"}
                           </td>
-                          <td className="p-3 font-semibold text-red-600">
+                          <td className="p-3 font-semibold text-red-600 whitespace-nowrap">
                             {formatPrice(p.price)}
                             {p.oldPrice && p.oldPrice > p.price && (
                               <span className="block text-xs line-through text-gray-400 font-normal">
@@ -1524,8 +1524,8 @@ export default function AdminDashboard() {
                             )}
                           </button>
                         </td>
-                        <td className="p-3 font-medium">{ord.items?.length || 0} product(s)</td>
-                        <td className="p-3 font-semibold text-red-600">
+                        <td className="px-2.5 py-2.5 font-medium whitespace-nowrap">{ord.items?.length || 0} item(s)</td>
+                        <td className="px-2.5 py-2.5 font-semibold text-red-600 whitespace-nowrap">
                           {formatPrice(ord.totalPrice)}
                         </td>
                         <td className="p-3">
@@ -1661,8 +1661,8 @@ export default function AdminDashboard() {
                             })}
                           </div>
                         </td>
-                        <td className="p-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="px-2 py-2.5 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
                             {(() => {
                               const rawPhone = String(
                                 ord.shippingAddress?.phone ||
@@ -1702,9 +1702,14 @@ export default function AdminDashboard() {
                             })()}
                             <button
                               type="button"
+                              disabled={!(ord.deliveryEmail || ord.guestEmail || ord.user?.email)}
                               onClick={() => handleSendOrderEmail(ord._id)}
-                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
-                              title="Send branded PDF delivery email to customer"
+                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={
+                                ord.deliveryEmail || ord.guestEmail || ord.user?.email
+                                  ? "Send branded PDF delivery email to customer"
+                                  : "No email address on this order"
+                              }
                             >
                               Mail PDF
                             </button>
@@ -1829,7 +1834,9 @@ export default function AdminDashboard() {
                           <p className="text-gray-400">{u.savedCheckout?.city || ""}</p>
                         </td>
                         <td className="p-3 text-xs">
-                          <p className="font-bold text-gray-900">{u.totalOrdersCount || 0} orders</p>
+                          <p className="font-bold text-gray-900">
+                            {u.totalOrdersCount || 0} {u.totalOrdersCount === 1 ? "order" : "orders"}
+                          </p>
                           <p className="text-green-600 font-semibold">{formatPrice(u.totalSpentAmount || 0)}</p>
                         </td>
                         <td className="p-3">

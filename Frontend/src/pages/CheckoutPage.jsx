@@ -647,7 +647,7 @@ const CheckoutPage = () => {
                               type="text"
                               value={senderNumber}
                               onChange={(e) => setSenderNumber(e.target.value)}
-                              placeholder="Your bKash Number (e.g. 017XXXXXXXX) *"
+                              placeholder="bKash Number (017...) *"
                               required
                               className="w-full border border-pink-300 rounded px-3 py-1.5 text-sm bg-white"
                             />
@@ -655,7 +655,7 @@ const CheckoutPage = () => {
                               type="text"
                               value={transactionId}
                               onChange={(e) => setTransactionId(e.target.value)}
-                              placeholder={`Transaction ID / TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
+                              placeholder={`TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
                               required={!!settings?.requireTrxId}
                               className="w-full border border-pink-300 rounded px-3 py-1.5 text-sm bg-white font-mono"
                             />
@@ -688,7 +688,7 @@ const CheckoutPage = () => {
                               type="text"
                               value={senderNumber}
                               onChange={(e) => setSenderNumber(e.target.value)}
-                              placeholder="Your Nagad Number (e.g. 018XXXXXXXX) *"
+                              placeholder="Nagad Number (018...) *"
                               required
                               className="w-full border border-orange-300 rounded px-3 py-1.5 text-sm bg-white"
                             />
@@ -696,7 +696,7 @@ const CheckoutPage = () => {
                               type="text"
                               value={transactionId}
                               onChange={(e) => setTransactionId(e.target.value)}
-                              placeholder={`Transaction ID / TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
+                              placeholder={`TrxID ${settings?.requireTrxId ? "*" : "(Optional)"}`}
                               required={!!settings?.requireTrxId}
                               className="w-full border border-orange-300 rounded px-3 py-1.5 text-sm bg-white font-mono"
                             />
@@ -775,7 +775,7 @@ const CheckoutPage = () => {
                     href={waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 text-green-800 text-xs sm:text-sm font-bold transition"
+                    className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-center rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 text-green-800 text-xs sm:text-sm font-bold transition"
                   >
                     Need help or want WhatsApp support? Chat on WhatsApp
                   </a>
