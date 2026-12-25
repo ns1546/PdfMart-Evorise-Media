@@ -31,7 +31,7 @@ export const createOrder = async (req, res) => {
     }
 
     // Require valid email address for every purchase (guest or account) so we can deliver PDFs & updates
-    const buyerEmail = String(req.user?.email || req.body.guestEmail || '').trim().toLowerCase();
+    const buyerEmail = String(req.body.deliveryEmail || req.body.guestEmail || req.user?.email || '').trim().toLowerCase();
     if (!buyerEmail || !/^\S+@\S+\.\S+$/.test(buyerEmail)) {
       return res.status(400).json({
         message: 'Please provide a valid email address so we can send your order confirmation and product downloads.',
@@ -164,7 +164,8 @@ export const createOrder = async (req, res) => {
     const order = await Order.create({
       ...(req.user ? { user: req.user.id } : {}),
       isGuest,
-      guestEmail: isGuest && req.body.guestEmail ? String(req.body.guestEmail).trim().toLowerCase() : '',
+      guestEmail: isGuest ? buyerEmail : '',
+      deliveryEmail: buyerEmail,
       guestAccessToken,
       items: orderItems,
       shippingAddress,
@@ -235,10 +236,9 @@ export const createOrder = async (req, res) => {
     }
 
     // Automatically save customer email into permanent email directory
-    const orderEmail = isGuest ? (order.guestEmail || '') : (req.user?.email || '');
-    if (orderEmail) {
+    if (buyerEmail) {
       saveCustomerEmail({
-        email: orderEmail,
+        email: buyerEmail,
         name: shippingAddress?.fullName || req.user?.name || '',
         source: isGuest ? 'guest_order' : 'user_order',
       }).catch(() => {});

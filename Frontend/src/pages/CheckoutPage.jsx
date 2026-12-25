@@ -37,7 +37,7 @@ const CheckoutPage = () => {
           const price = p.discount ? p.price * (1 - p.discount / 100) : p.price || 0;
           return sum + price * (i.quantity || 1);
         }, 0);
-  const { user, isAuthenticated, checkAuth } = useAuth();
+  const { user, isAuthenticated, checkAuth, loginWithGoogle } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
@@ -108,6 +108,7 @@ const CheckoutPage = () => {
         postalCode: saved.postalCode || prev.postalCode,
         country: saved.country || prev.country || "Bangladesh",
         phone: saved.phone || user.phone || prev.phone,
+        guestEmail: prev.guestEmail || saved.email || user.email || "",
       }));
       if (settings?.paymentMode === "automated") {
         setPaymentMethod("automated");
@@ -211,9 +212,11 @@ const CheckoutPage = () => {
         quantity: i.quantity || 1,
       }));
 
+      const deliveryEmail = (formData.guestEmail || user?.email || "").trim().toLowerCase();
       const res = await orderAPI.createOrder({
         items: orderPayloadItems,
-        guestEmail: !isAuthenticated ? (formData.guestEmail || "").trim() : undefined,
+        deliveryEmail,
+        guestEmail: !isAuthenticated ? deliveryEmail : undefined,
         shippingAddress,
         paymentMethod,
         ...(isManualMobile
@@ -369,55 +372,75 @@ const CheckoutPage = () => {
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">{t("fullName")}*</label>
+                <label htmlFor="checkout-fullName" className="block text-sm font-medium mb-1">
+                  {t("fullName")}*
+                </label>
                 <input
+                  id="checkout-fullName"
                   type="text"
                   name="fullName"
+                  autoComplete="name"
                   value={formData.fullName}
                   onChange={handleChange}
                   required
-                  className="w-full border rounded-md px-3 py-2"
+                  className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">{t("phone")}*</label>
+                <label htmlFor="checkout-phone" className="block text-sm font-medium mb-1">
+                  {t("phone")}*
+                </label>
                 <input
-                  type="text"
+                  id="checkout-phone"
+                  type="tel"
                   name="phone"
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={handleChange}
                   required
-                  className="w-full border rounded-md px-3 py-2"
+                  className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
                 />
               </div>
-              {!isAuthenticated ? (
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    Email Address* <span className="text-xs text-gray-500 font-normal">(we will send your product &amp; order updates here)</span>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label htmlFor="checkout-email" className="block text-sm font-medium">
+                    Delivery Email Address*{" "}
+                    <span className="text-xs text-gray-500 font-normal">
+                      (auto-filled from browser/account — you can edit anytime)
+                    </span>
                   </label>
-                  <input
-                    type="email"
-                    name="guestEmail"
-                    value={formData.guestEmail || ""}
-                    onChange={handleChange}
-                    placeholder="you@example.com"
-                    required
-                    className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
-                  />
+                  {!isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await loginWithGoogle();
+                        if (res?.success && res.user?.email) {
+                          setFormData((prev) => ({
+                            ...prev,
+                            fullName: prev.fullName || res.user.name || "",
+                            guestEmail: res.user.email,
+                          }));
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-bold text-gray-800 shadow-xs transition"
+                    >
+                      Fill with Google Gmail
+                    </button>
+                  )}
                 </div>
-              ) : (
-                <div>
-                  <label className="block text-sm font-medium mb-1">
-                    Delivery Email <span className="text-xs text-gray-500 font-normal">(order &amp; PDF downloads will be sent here)</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={user?.email || ""}
-                    disabled
-                    className="w-full border rounded-md px-3 py-2 bg-gray-50 text-gray-600"
-                  />
-                </div>
-              )}
+                <input
+                  id="checkout-email"
+                  type="email"
+                  name="guestEmail"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={formData.guestEmail || ""}
+                  onChange={handleChange}
+                  placeholder="yourgmail@gmail.com"
+                  required
+                  className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
+                />
+              </div>
               {!isDigitalOnly && (
                 <>
                   <div>
@@ -510,7 +533,7 @@ const CheckoutPage = () => {
                         <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
                       </div>
                     </div>
-                    <span className="font-semibold">{formatPrice(subtotal)}</span>
+                    <span className="font-semibold whitespace-nowrap shrink-0 ml-3">{formatPrice(subtotal)}</span>
                   </div>
                 );
               })}

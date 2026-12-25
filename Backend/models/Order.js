@@ -56,6 +56,12 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    deliveryEmail: {
+      type: String,
+      default: '',
+      lowercase: true,
+      trim: true,
+    },
     guestAccessToken: {
       type: String,
       default: '',

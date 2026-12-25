@@ -623,7 +623,7 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     return { skipped: true, reason: 'Already sent' };
   }
 
-  let recipient = order.guestEmail || '';
+  let recipient = order.deliveryEmail || order.guestEmail || '';
   let recipientName = order.shippingAddress?.fullName || 'Customer';
   if (!recipient && order.user) {
     const u =
@@ -675,7 +675,7 @@ export async function sendOrderPlacedEmail(order) {
   if (settings.emailEnabled === false || settings.autoEmailOnOrderPlaced !== true) {
     return { skipped: true };
   }
-  let recipient = order.guestEmail || '';
+  let recipient = order.deliveryEmail || order.guestEmail || '';
   let recipientName = order.shippingAddress?.fullName || 'Customer';
   if (!recipient && order.user) {
     const u =
