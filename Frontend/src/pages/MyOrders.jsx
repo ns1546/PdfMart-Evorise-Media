@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { orderAPI } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { useLanguage } from "../context/LanguageContext";
 import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
-import { Package, Download, FileText, ExternalLink, MessageCircle, Copy, CheckCircle2, UserPlus, Clock, ShieldCheck } from "lucide-react";
+import { Package, Download, ExternalLink, CheckCircle2, UserPlus, Clock, ShieldCheck, ChevronRight } from "lucide-react";
 import { formatPrice } from "../utils/currency";
 import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 
@@ -21,6 +21,7 @@ export default function MyOrders() {
   const [lookupPhone, setLookupPhone] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { isAuthenticated, signup } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
@@ -416,231 +417,94 @@ export default function MyOrders() {
               </select>
             }
           />
-          {filteredOrders.map((order, orderIdx) => (
-            <div key={order._id} className="bg-white rounded-lg border p-4 sm:p-6">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4 pb-4 border-b">
-                <div>
-                  <p className="text-sm text-gray-500">Order #{orderIdx + 1} • ID</p>
-                  <p className="font-semibold">{order._id.slice(-8).toUpperCase()}</p>
-                </div>
-                <div className="mt-2 md:mt-0">
-                  <p className="text-sm text-gray-500">Order Date</p>
-                  <p className="font-semibold">
-                    {new Date(order.createdAt).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </p>
-                </div>
-                <div className="mt-2 md:mt-0">
-                  <p className="text-sm text-gray-500">Status</p>
+          {filteredOrders.map((order, orderIdx) => {
+            const detailUrl = `/orders/${order._id}${
+              order.guestAccessToken ? `?token=${encodeURIComponent(order.guestAccessToken)}` : ""
+            }`;
+            const unlocked = isOrderPdfUnlocked(order, settings);
+            const rejected = order.manualPayment?.verificationStatus === "rejected";
+            return (
+              <div
+                key={order._id}
+                onClick={() => navigate(detailUrl)}
+                className="bg-white rounded-xl border border-gray-200 hover:border-red-300 hover:shadow-md transition p-4 sm:p-5 cursor-pointer"
+              >
+                {/* Clean Order Header: Order #, ID, Date, Verification */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-md bg-gray-900 text-white text-xs font-bold">
+                      #{orderIdx + 1}
+                    </span>
+                    <span className="text-sm font-bold text-gray-900">
+                      Order #{String(order._id).slice(-8).toUpperCase()}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      •{" "}
+                      {new Date(order.createdAt).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </div>
+
                   <span
-                    className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
-                      order.status === "delivered"
-                        ? "bg-green-100 text-green-800"
-                        : order.status === "pending"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : order.status === "cancelled"
-                        ? "bg-red-100 text-red-800"
-                        : "bg-blue-100 text-blue-800"
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                      order.isPaid || unlocked
+                        ? "bg-emerald-100 text-emerald-800"
+                        : rejected
+                        ? "bg-red-100 text-red-700"
+                        : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                    {order.isPaid || unlocked
+                      ? "Verified"
+                      : rejected
+                      ? "Rejected"
+                      : "Pending Verification"}
                   </span>
                 </div>
-                <div className="mt-2 md:mt-0">
-                  <p className="text-sm text-gray-500">Total</p>
-                  <p className="font-bold text-lg text-red-500">{formatPrice(order.totalPrice)}</p>
-                </div>
-                <div className="mt-3 md:mt-0 flex flex-wrap items-center gap-2">
-                  {order.isGuest && order.guestAccessToken && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const portalUrl = `${window.location.origin}/orders?order=${order._id}&token=${order.guestAccessToken}`;
-                        navigator.clipboard?.writeText(portalUrl);
-                        toast.success("Order link copied!");
-                      }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      Copy Link
-                    </button>
-                  )}
-                  {settings?.enableWhatsappDelivery !== false && (() => {
-                      const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";
-                      const productNames = (order.items || []).map((i) => i.name).join(", ");
-                      const msg = encodeURIComponent(
-                        `Hello! I placed order #${order._id.slice(-8).toUpperCase()} (${productNames}) for ${formatPrice(order.totalPrice)}.${
-                          order.manualPayment?.senderNumber
-                            ? ` Paid from ${order.manualPayment.senderNumber}.`
-                            : ""
-                        } Please check my order.`
-                      );
-                      const waLink = rawWa.includes("?") ? `${rawWa}&text=${msg}` : `${rawWa}?text=${msg}`;
-                      return (
-                        <a
-                          href={waLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-green-200 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-semibold transition"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          WhatsApp Support
-                        </a>
-                      );
-                  })()}
-                </div>
-              </div>
 
-              <div className="space-y-3">
-                <h3 className="font-semibold mb-2">
-                  Order Items ({order.items?.length || 0}):
-                </h3>
-                {order.items.map((item, index) => {
-                  const productId = typeof item.product === "object" ? item.product?._id : item.product;
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-start sm:items-center gap-3 sm:gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100"
-                    >
-                      <span className="w-6 h-6 rounded-md bg-gray-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
+                {/* Minimal Product List: Number, Picture, Name */}
+                <div className="py-3 space-y-2.5">
+                  {(order.items || []).map((item, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <span className="w-5 h-5 rounded bg-gray-100 text-gray-700 text-[11px] font-bold flex items-center justify-center flex-shrink-0">
                         {index + 1}
                       </span>
-                      {productId ? (
-                        <Link to={`/product/${productId}`} className="flex-shrink-0 group">
-                          <img
-                            src={item.image || "https://via.placeholder.com/100"}
-                            alt={item.name}
-                            className="w-14 h-14 sm:w-16 sm:h-16 object-contain bg-white rounded border group-hover:border-red-400 transition"
-                          />
-                        </Link>
-                      ) : (
-                        <img
-                          src={item.image || "https://via.placeholder.com/100"}
-                          alt={item.name}
-                          className="w-14 h-14 sm:w-16 sm:h-16 object-contain bg-white rounded border flex-shrink-0"
-                        />
-                      )}
+                      <img
+                        src={item.image || "https://via.placeholder.com/100"}
+                        alt={item.name}
+                        className="w-11 h-11 object-contain bg-white rounded-lg border flex-shrink-0"
+                      />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {productId ? (
-                            <Link
-                              to={`/product/${productId}`}
-                              className="font-semibold text-gray-900 hover:text-red-600 transition underline-offset-2 hover:underline"
-                            >
-                              {item.name}
-                            </Link>
-                          ) : (
-                            <p className="font-semibold text-gray-900">{item.name}</p>
-                          )}
-                          {item.productType === "digital" && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
-                              <FileText className="w-3 h-3" /> Digital Product
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          <p className="text-sm text-gray-500">Quantity: {item.quantity}</p>
-                          {productId && (
-                            <Link
-                              to={`/product/${productId}`}
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 hover:underline"
-                            >
-                              View Details <ExternalLink className="w-3 h-3" />
-                            </Link>
-                          )}
-                        </div>
-                        {item.productType === "digital" && item.digitalFileUrl && (
-                          <div className="mt-2">
-                            {isOrderPdfUnlocked(order, settings) ? (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => triggerPdfDownload(item.digitalFileUrl, item.digitalFileName || `${item.name}.pdf`)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 transition"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  Download {item.digitalFileName || "PDF"}
-                                </button>
-                                <a
-                                  href={getPdfViewUrl(item.digitalFileUrl)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-black transition"
-                                >
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                  Open / View PDF Link
-                                </a>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded inline-block">
-                                {order.manualPayment?.verificationStatus === "rejected"
-                                  ? "Payment rejected — please contact support"
-                                  : "Download unlocks once payment is verified by Admin"}
-                              </span>
-                            )}
-                          </div>
-                        )}
+                        <p className="font-semibold text-sm text-gray-900 truncate">{item.name}</p>
+                        <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
                       </div>
-                      <p className="font-semibold text-sm sm:text-base whitespace-nowrap">
+                      <p className="font-semibold text-sm text-gray-900 whitespace-nowrap">
                         {formatPrice(item.price * item.quantity)}
                       </p>
                     </div>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
 
-              <div className="mt-4 pt-4 border-t">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-gray-500 mb-1">Shipping Address</p>
-                    <p className="font-medium">
-                      {order.shippingAddress.fullName}
-                      <br />
-                      {order.shippingAddress.address}
-                      <br />
-                      {order.shippingAddress.city}, {order.shippingAddress.postalCode}
-                      <br />
-                      {order.shippingAddress.country}
-                    </p>
+                {/* Clean Footer: Total + Click for Full Details */}
+                <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                  <div className="text-sm">
+                    <span className="text-gray-500">Total: </span>
+                    <span className="font-bold text-red-600">{formatPrice(order.totalPrice)}</span>
                   </div>
-                  <div>
-                    <p className="text-gray-500 mb-1">Payment Method</p>
-                    <p className="font-medium capitalize">{order.paymentMethod}</p>
-                    <p className="text-gray-500 mt-2 mb-1">Payment Status</p>
-                    <p className={`font-medium ${order.isPaid ? "text-green-600" : "text-yellow-600"}`}>
-                      {order.isPaid ? "Paid & Verified" : "Pending Verification"}
-                    </p>
-                    {order.manualPayment?.senderNumber && (
-                      <div className="mt-2 text-xs text-gray-600 bg-gray-50 p-2 rounded border">
-                        <p>
-                          <strong>Sender ({order.manualPayment.provider?.toUpperCase()}):</strong>{" "}
-                          <span className="font-mono">{order.manualPayment.senderNumber}</span>
-                        </p>
-                        {order.manualPayment.receiverNumber && (
-                          <p>
-                            <strong>Paid To:</strong>{" "}
-                            <span className="font-mono">{order.manualPayment.receiverNumber}</span>
-                          </p>
-                        )}
-                        {order.manualPayment.transactionId && (
-                          <p>
-                            <strong>TrxID:</strong>{" "}
-                            <span className="font-mono">{order.manualPayment.transactionId}</span>
-                          </p>
-                        )}
-                        <p className="capitalize">
-                          <strong>Verification:</strong> {order.manualPayment.verificationStatus}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  <Link
+                    to={detailUrl}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-red-600 hover:text-red-700"
+                  >
+                    See All Details <ChevronRight className="w-4 h-4" />
+                  </Link>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

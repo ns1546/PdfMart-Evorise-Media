@@ -19,6 +19,7 @@ const MobileAppComingSoon = lazy(() => import("../pages/MobileAppComingSoon"));
 const Wishlist = lazy(() => import("../pages/Wishlist"));
 const Product = lazy(() => import("../pages/Product"));
 const ProductDetailPage = lazy(() => import("../pages/ProductDetailPage"));
+const OrderDetailPage = lazy(() => import("../pages/OrderDetailPage"));
 const Explore = lazy(() => import("../pages/Explore"));
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
 
@@ -68,6 +69,7 @@ function AppRoutes() {
         <Route path="/product/:id" element={<ProductDetailPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/orders" element={<MyOrders />} />
+        <Route path="/orders/:id" element={<OrderDetailPage />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/privacy" element={<CmsInfoPage pageKey="privacyPolicyContent" title="Privacy Policy" />} />
         <Route path="/terms" element={<CmsInfoPage pageKey="termsOfUseContent" title="Terms Of Use" />} />
