@@ -37,7 +37,7 @@ const CheckoutPage = () => {
           const price = p.discount ? p.price * (1 - p.discount / 100) : p.price || 0;
           return sum + price * (i.quantity || 1);
         }, 0);
-  const { user, isAuthenticated, checkAuth, loginWithGoogle } = useAuth();
+  const { user, isAuthenticated, checkAuth } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
@@ -402,32 +402,12 @@ const CheckoutPage = () => {
                 />
               </div>
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                  <label htmlFor="checkout-email" className="block text-sm font-medium">
-                    Delivery Email Address*{" "}
-                    <span className="text-xs text-gray-500 font-normal">
-                      (auto-filled from browser/account — you can edit anytime)
-                    </span>
-                  </label>
-                  {!isAuthenticated && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await loginWithGoogle();
-                        if (res?.success && res.user?.email) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            fullName: prev.fullName || res.user.name || "",
-                            guestEmail: res.user.email,
-                          }));
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-bold text-gray-800 shadow-xs transition"
-                    >
-                      Fill with Google Gmail
-                    </button>
-                  )}
-                </div>
+                <label htmlFor="checkout-email" className="block text-sm font-medium mb-1">
+                  Delivery Email Address*{" "}
+                  <span className="text-xs text-gray-500 font-normal">
+                    (we will send your product &amp; order updates here)
+                  </span>
+                </label>
                 <input
                   id="checkout-email"
                   type="email"
