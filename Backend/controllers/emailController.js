@@ -220,16 +220,18 @@ export const sendTestEmail = async (req, res) => {
       variables: { customerName: 'Admin Tester' },
       order: sampleOrder,
       recipientEmail: to,
+      useCidLogo: true,
     });
 
     const result = await sendBrandedEmail({
       to,
       recipientName: 'Admin Tester',
-      subject: `[TEST] ${subject}`,
+      subject,
       html,
       text,
       templateKey: `test_${templateKey}`,
       settings,
+      includeCidLogo: true,
     });
 
     res.json({ success: true, message: `Test email sent to ${to}!`, messageId: result.messageId });
@@ -250,7 +252,12 @@ export const sendOrderDeliveryEmailManual = async (req, res) => {
     if (result?.skipped) {
       return res.status(400).json({ message: result.reason || 'Email skipped' });
     }
-    res.json({ success: true, message: 'Delivery email sent to customer!' });
+    const msg = result?.hasDummyPdf
+      ? 'Email sent! Note: This product still uses a placeholder dummy.pdf — please upload your real PDF or link in Admin → Products.'
+      : result?.attachedCount > 0
+      ? `Delivery email sent with ${result.attachedCount} PDF file(s) attached!`
+      : 'Delivery email sent to customer!';
+    res.json({ success: true, message: msg, hasDummyPdf: Boolean(result?.hasDummyPdf) });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Failed to send delivery email' });
   }
@@ -324,6 +331,7 @@ export const sendEmailCampaign = async (req, res) => {
           },
           product,
           recipientEmail: contact.email,
+          useCidLogo: true,
         });
 
         await sendBrandedEmail({
@@ -334,6 +342,7 @@ export const sendEmailCampaign = async (req, res) => {
           text,
           templateKey,
           settings,
+          includeCidLogo: true,
         });
         sent += 1;
       } catch (err) {

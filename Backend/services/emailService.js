@@ -1,86 +1,94 @@
 import nodemailer from 'nodemailer';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import SiteSetting from '../models/SiteSetting.js';
 import Subscriber from '../models/Subscriber.js';
 import User from '../models/User.js';
 import Order from '../models/Order.js';
+import Product from '../models/Product.js';
 import EmailLog from '../models/EmailLog.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const LOCAL_LOGO_PATH = path.resolve(__dirname, '../assets/pdfmart-logo.png');
 
 export const DEFAULT_EMAIL_TEMPLATES = {
   orderVerified: {
-    subject: 'Your Payment is Verified! Download Your {{storeName}} Order #{{orderId}}',
-    headlinePrimary: 'Payment Verified &',
-    headlineSecondary: 'Your Files Are Ready!',
+    subject: '{{storeName}} Order #{{orderId}} Confirmed — Your Download is Ready',
+    headlinePrimary: 'Order Confirmed &',
+    headlineSecondary: 'Ready to Download',
     heroBannerUrl: '',
     bodyText:
-      'Hi {{customerName}}, thank you for shopping with {{storeName}}! Your payment for order #{{orderId}} ({{totalPrice}}) has been verified. Use the secure buttons below to download your digital products or open your permanent Order Portal anytime.',
+      'Hi {{customerName}}, your payment for order #{{orderId}} ({{totalPrice}}) has been verified. Use the buttons below to download your digital files directly or open your permanent Order Portal anytime.',
     highlightTitle: 'YOUR ORDER',
-    highlightSubtitle: 'Instant Access',
-    ctaText: 'OPEN MY ORDER PORTAL',
+    highlightSubtitle: 'Verified & Unlocked',
+    ctaText: 'Open My Order Portal',
     ctaUrl: '{{portalUrl}}',
-    footerNote: 'Thank you for choosing {{storeName}} — A Concern of EvoRise Media.',
-    outerBg: '#213049',
-    headerBg: '#1c283d',
-    bodyBg: '#f4ece7',
-    primaryColor: '#FF564E',
+    footerNote: '{{storeName}} — A Concern of EvoRise Media.',
+    outerBg: '#1e293b',
+    headerBg: '#0f172a',
+    bodyBg: '#f8f5f2',
+    primaryColor: '#dc2626',
     accentColor: '#008c7c',
-    highlightBg: '#F4C456',
+    highlightBg: '#fef3c7',
   },
   orderPlaced: {
-    subject: 'Order Received #{{orderId}} — {{storeName}}',
+    subject: '{{storeName}} Order #{{orderId}} Received',
     headlinePrimary: 'Thank You For',
-    headlineSecondary: 'Your Order!',
+    headlineSecondary: 'Your Order',
     heroBannerUrl: '',
     bodyText:
-      'Hi {{customerName}}, we received your order #{{orderId}} for {{totalPrice}}. Our team is verifying your payment ({{paymentMethod}}). As soon as it is confirmed, your downloads unlock automatically in your Order Portal and we will send your instant delivery email.',
-    highlightTitle: 'ORDER RECEIVED',
-    highlightSubtitle: 'Verification Pending',
-    ctaText: 'TRACK MY ORDER',
+      'Hi {{customerName}}, we received your order #{{orderId}} for {{totalPrice}}. Once your {{paymentMethod}} payment is confirmed, your downloads unlock automatically in your Order Portal and we will email your receipt.',
+    highlightTitle: 'ORDER SUMMARY',
+    highlightSubtitle: 'Pending Verification',
+    ctaText: 'Track My Order',
     ctaUrl: '{{portalUrl}}',
-    footerNote: 'Questions? Reply to this email or contact {{storeName}} support.',
-    outerBg: '#213049',
-    headerBg: '#1c283d',
-    bodyBg: '#f4ece7',
-    primaryColor: '#FF564E',
+    footerNote: '{{storeName}} — A Concern of EvoRise Media.',
+    outerBg: '#1e293b',
+    headerBg: '#0f172a',
+    bodyBg: '#f8f5f2',
+    primaryColor: '#dc2626',
     accentColor: '#008c7c',
-    highlightBg: '#F4C456',
+    highlightBg: '#fef3c7',
   },
   newProduct: {
-    subject: 'New Release: {{productName}} is now live on {{storeName}}!',
-    headlinePrimary: 'Fresh Drop on',
-    headlineSecondary: '{{storeName}}!',
+    subject: 'New Release on {{storeName}}: {{productName}}',
+    headlinePrimary: 'New Release on',
+    headlineSecondary: '{{storeName}}',
     heroBannerUrl: '',
     bodyText:
-      'Hi {{customerName}}, we just added a brand-new release to our library! Check out {{productName}} today and grab it with instant access right after checkout.',
+      'Hi {{customerName}}, we just added a new digital resource to our library. Explore {{productName}} and get instant access right after checkout.',
     highlightTitle: 'NEW RELEASE',
-    highlightSubtitle: 'SPECIAL LAUNCH',
-    ctaText: 'VIEW & GET IT NOW',
+    highlightSubtitle: 'Available Now',
+    ctaText: 'View Product Details',
     ctaUrl: '{{productUrl}}',
-    footerNote: 'You are receiving this email because you ordered from or subscribed to {{storeName}}.',
-    outerBg: '#213049',
-    headerBg: '#1c283d',
-    bodyBg: '#f4ece7',
-    primaryColor: '#FF564E',
+    footerNote: 'You are receiving this email because you purchased from or subscribed to {{storeName}}.',
+    outerBg: '#1e293b',
+    headerBg: '#0f172a',
+    bodyBg: '#f8f5f2',
+    primaryColor: '#dc2626',
     accentColor: '#008c7c',
-    highlightBg: '#F4C456',
+    highlightBg: '#fef3c7',
   },
   customPromo: {
-    subject: 'Special Offer Inside — Save Big at {{storeName}}!',
+    subject: 'Special Offer from {{storeName}}',
     headlinePrimary: 'Exclusive Offer',
-    headlineSecondary: 'Just For You!',
+    headlineSecondary: 'For Our Customers',
     heroBannerUrl: '',
     bodyText:
-      'Hi {{customerName}}, enjoy a limited-time offer across our best-selling PDF guides, eBooks, and resources at {{storeName}}. Use the code below during checkout before it expires!',
+      'Hi {{customerName}}, enjoy a limited-time discount across our curated digital guides, eBooks, and resources at {{storeName}}. Apply the code below at checkout.',
     highlightTitle: 'LIMITED OFFER',
     highlightSubtitle: 'Use Code: {{couponCode}}',
-    ctaText: 'SHOP OFFER NOW',
+    ctaText: 'Browse Store',
     ctaUrl: 'https://pdfmart.evorisemedia.com/explore',
-    footerNote: 'You are receiving this email because you ordered from or subscribed to {{storeName}}.',
-    outerBg: '#213049',
-    headerBg: '#1c283d',
-    bodyBg: '#f4ece7',
-    primaryColor: '#FF564E',
+    footerNote: 'You are receiving this email because you purchased from or subscribed to {{storeName}}.',
+    outerBg: '#1e293b',
+    headerBg: '#0f172a',
+    bodyBg: '#f8f5f2',
+    primaryColor: '#dc2626',
     accentColor: '#008c7c',
-    highlightBg: '#F4C456',
+    highlightBg: '#fef3c7',
   },
 };
 
@@ -101,9 +109,17 @@ export function getSiteBaseUrl(settings) {
   return `https://${domain.replace(/\/+$/, '')}`;
 }
 
+function getApiBaseUrl() {
+  return (process.env.PUBLIC_API_URL || 'https://pdfmart-evorise-media.onrender.com').replace(/\/+$/, '');
+}
+
 function toAbsoluteUrl(url, baseUrl) {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  // Uploaded assets (/uploads/...) live on the Backend (Render), not Hostinger static frontend
+  if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
+    return `${getApiBaseUrl()}${url.startsWith('/') ? '' : '/'}${url}`;
+  }
   return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
@@ -166,9 +182,10 @@ export function resolveSmtpConfig(settings) {
     settings?.smtpSecure !== undefined ? Boolean(settings.smtpSecure) : port === 465;
   const user = (settings?.smtpUser || process.env.SMTP_USER || '').trim();
   const rawPass = (settings?.smtpPass || process.env.SMTP_PASS || '').trim();
-  const pass = rawPass.replace(/\s+/g, ''); // Gmail app passwords work without spaces
+  const pass = rawPass.replace(/\s+/g, '');
   const fromName = (settings?.emailFromName || settings?.storeName || 'PDFMart').trim();
-  const replyTo = (settings?.emailReplyTo || settings?.storeEmail || user || '').trim();
+  // Keep Reply-To aligned with the authenticated Gmail sender by default to avoid Gmail Spam mismatch flags
+  const replyTo = (settings?.emailReplyTo || user || settings?.storeEmail || '').trim();
   return { host, port, secure, user, pass, fromName, replyTo };
 }
 
@@ -190,13 +207,11 @@ export function createTransporter(settings) {
 }
 
 /**
- * Build a responsive 600px Stripo-style HTML email matching the user's pasted theme:
- * - Outer navy wrapper (#213049)
- * - Dark navy logo header (#1c283d)
- * - Optional full-width hero banner
- * - Warm cream content body (#f4ece7) with bold Changa headings (#FF564E + #008c7c)
- * - Gold highlight card (#F4C456) for Order Downloads / New Product Spotlight / Coupon Code
- * - Navy footer (#213049) with white social icons, privacy & unsubscribe links
+ * Build a clean, deliverability-friendly, dark-mode-safe 600px HTML email.
+ * - Uses inline CID logo (`cid:pdfmart-logo`) when sending, so the logo ALWAYS renders in Gmail.
+ * - Zero third-party stripocdn.email image links (avoids spam flags & broken images).
+ * - Crisp social text pills (no broken icon images).
+ * - Transactional receipts omit Unsubscribe links (improves Gmail inbox placement).
  */
 export function renderBrandedEmailHtml({
   templateKey = 'customPromo',
@@ -206,9 +221,11 @@ export function renderBrandedEmailHtml({
   order = null,
   product = null,
   recipientEmail = '',
+  useCidLogo = false,
 }) {
   const baseUrl = getSiteBaseUrl(settings);
-  const apiBase = (process.env.PUBLIC_API_URL || 'https://pdfmart-evorise-media.onrender.com').replace(/\/+$/, '');
+  const apiBase = getApiBaseUrl();
+  const isTransactional = templateKey === 'orderVerified' || templateKey === 'orderPlaced';
   const merged = {
     ...(DEFAULT_EMAIL_TEMPLATES[templateKey] || DEFAULT_EMAIL_TEMPLATES.customPromo),
     ...template,
@@ -216,7 +233,9 @@ export function renderBrandedEmailHtml({
 
   const currency = settings?.currencySymbol || '৳';
   const storeName = settings?.storeName || 'PDFMart';
-  const logoUrl = toAbsoluteUrl(settings?.storeLogoUrl || '/pdfmart-logo.png', baseUrl);
+  const logoSrc = useCidLogo
+    ? 'cid:pdfmart-logo'
+    : toAbsoluteUrl(settings?.storeLogoUrl || '/pdfmart-logo.png', baseUrl);
 
   const vars = {
     storeName,
@@ -250,19 +269,30 @@ export function renderBrandedEmailHtml({
   const footerNote = escapeHtml(interpolate(merged.footerNote, vars));
   const heroBannerUrl = toAbsoluteUrl(merged.heroBannerUrl, baseUrl);
 
-  const outerBg = merged.outerBg || '#213049';
-  const headerBg = merged.headerBg || '#1c283d';
-  const bodyBg = merged.bodyBg || '#f4ece7';
-  const primaryColor = merged.primaryColor || '#FF564E';
+  const outerBg = merged.outerBg || '#1e293b';
+  const headerBg = merged.headerBg || '#0f172a';
+  const bodyBg = merged.bodyBg || '#f8f5f2';
+  const primaryColor = merged.primaryColor || '#dc2626';
   const accentColor = merged.accentColor || '#008c7c';
-  const highlightBg = merged.highlightBg || '#F4C456';
+  const highlightBg = merged.highlightBg || '#fef3c7';
 
   const unsubscribeUrl = `${apiBase}/api/email/unsubscribe?email=${encodeURIComponent(
     recipientEmail || ''
   )}`;
   const privacyUrl = `${baseUrl}/privacy`;
 
-  // Build Order Items Highlight Card (for orderVerified / orderPlaced)
+  // Plain-text item list for strong multipart deliverability
+  const textItems =
+    order && Array.isArray(order.items)
+      ? order.items
+          .map((it, idx) => {
+            const dl = it.digitalFileUrl ? getDirectDownloadUrl(it.digitalFileUrl, baseUrl) : '';
+            return `${idx + 1}. ${it.name} (Qty: ${it.quantity || 1})${dl ? `\n   Download: ${dl}` : ''}`;
+          })
+          .join('\n')
+      : '';
+
+  // Order Items Highlight Card
   let orderItemsBlock = '';
   if (order && Array.isArray(order.items) && order.items.length > 0) {
     const showDownloads = templateKey === 'orderVerified' || order.isPaid || order.status === 'delivered';
@@ -272,35 +302,44 @@ export function renderBrandedEmailHtml({
         const viewUrl = toAbsoluteUrl(item.digitalFileUrl, baseUrl);
         const imgUrl = toAbsoluteUrl(item.image, baseUrl);
         const itemPrice = `${currency} ${Number((item.price || 0) * (item.quantity || 1)).toFixed(2)}`;
+        const isPlaceholder = /dummy\.pdf/i.test(String(item.digitalFileUrl || ''));
         const buttons =
           showDownloads && item.digitalFileUrl
             ? `<div style="margin-top:8px;">
-                 <a href="${escapeHtml(dlUrl)}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 4px 2px 0;">⬇ Download PDF</a>
-                 <a href="${escapeHtml(viewUrl)}" target="_blank" style="display:inline-block;background:#1c283d;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 0;">↗ Open / View</a>
-               </div>`
+                 <a href="${escapeHtml(dlUrl)}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 6px 2px 0;">Download PDF</a>
+                 <a href="${escapeHtml(viewUrl)}" target="_blank" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 0;">Open / View Link</a>
+               </div>
+               ${
+                 isPlaceholder
+                   ? `<div style="font-size:11px;color:#b45309;margin-top:4px;">Note: Seller is finalizing your file link — check your Order Portal or WhatsApp if needed.</div>`
+                   : ''
+               }`
+            : showDownloads
+            ? `<div style="font-size:11px;color:#475569;margin-top:6px;">Open your Order Portal below or message WhatsApp for file access.</div>`
             : '';
+
         return `
           <tr>
-            <td style="padding:10px 8px;border-bottom:1px solid rgba(28,40,61,0.12);vertical-align:top;">
+            <td style="padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;background:#ffffff;">
               <table width="100%" cellspacing="0" cellpadding="0" role="presentation">
                 <tr>
-                  <td width="24" style="vertical-align:top;padding-right:6px;">
-                    <span style="display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;background:#1c283d;color:#ffffff;font-size:11px;font-weight:bold;border-radius:4px;">${idx + 1}</span>
+                  <td width="28" style="vertical-align:top;padding-right:8px;">
+                    <span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;background:#0f172a;color:#ffffff;font-size:11px;font-weight:bold;border-radius:5px;">${idx + 1}</span>
                   </td>
                   ${
                     imgUrl
-                      ? `<td width="52" style="vertical-align:top;padding-right:10px;"><img src="${escapeHtml(
+                      ? `<td width="58" style="vertical-align:top;padding-right:10px;"><img src="${escapeHtml(
                           imgUrl
-                        )}" alt="${escapeHtml(item.name)}" width="48" height="48" style="display:block;border-radius:6px;background:#ffffff;object-fit:contain;border:1px solid rgba(0,0,0,0.08);" /></td>`
+                        )}" alt="" width="52" height="52" style="display:block;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;object-fit:contain;" /></td>`
                       : ''
                   }
-                  <td style="vertical-align:top;font-family:arial,'helvetica neue',helvetica,sans-serif;">
-                    <div style="font-size:14px;font-weight:bold;color:#1c283d;line-height:18px;">${escapeHtml(
+                  <td style="vertical-align:top;font-family:Arial,Helvetica,sans-serif;">
+                    <div style="font-size:14px;font-weight:bold;color:#0f172a;line-height:19px;">${escapeHtml(
                       item.name
                     )}</div>
-                    <div style="font-size:12px;color:#333333;margin-top:2px;">Qty: ${
+                    <div style="font-size:12px;color:#475569;margin-top:2px;">Qty: ${
                       item.quantity || 1
-                    } &nbsp;•&nbsp; <strong>${escapeHtml(itemPrice)}</strong></div>
+                    } &nbsp;•&nbsp; <strong style="color:#0f172a;">${escapeHtml(itemPrice)}</strong></div>
                     ${buttons}
                   </td>
                 </tr>
@@ -311,7 +350,7 @@ export function renderBrandedEmailHtml({
       .join('');
 
     const trxLine = order.manualPayment?.transactionId
-      ? `<div style="font-size:12px;color:#1c283d;margin-top:6px;">Method: <strong>${escapeHtml(
+      ? `<div style="font-size:12px;color:#334155;margin-top:4px;">Method: <strong>${escapeHtml(
           String(order.paymentMethod || '').toUpperCase()
         )}</strong> &nbsp;|&nbsp; TrxID: <strong style="font-family:monospace;">${escapeHtml(
           order.manualPayment.transactionId
@@ -320,32 +359,32 @@ export function renderBrandedEmailHtml({
 
     orderItemsBlock = `
       <tr>
-        <td align="left" style="padding:10px 20px 28px;Margin:0;background-color:${bodyBg};">
-          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:4px solid #ffffff;border-radius:12px;" role="presentation">
+        <td align="left" style="padding:10px 20px 26px;background-color:${bodyBg};">
+          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:2px solid #f59e0b;border-radius:12px;" role="presentation">
             <tr>
-              <td align="center" style="padding:18px 18px 8px;">
-                <div style="font-family:Changa,arial,sans-serif;font-size:24px;font-weight:800;color:${primaryColor};letter-spacing:0.5px;line-height:26px;">${highlightTitle}</div>
-                <div style="font-family:arial,sans-serif;font-size:13px;font-weight:bold;color:#1c283d;margin-top:2px;">Order #${escapeHtml(
+              <td align="center" style="padding:16px 16px 10px;">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:800;color:#0f172a;letter-spacing:0.5px;">${highlightTitle}</div>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;color:#92400e;margin-top:2px;">Order #${escapeHtml(
                   vars.orderId
                 )} &nbsp;•&nbsp; ${highlightSubtitle}</div>
                 ${trxLine}
               </td>
             </tr>
             <tr>
-              <td style="padding:6px 14px 10px;">
-                <table cellpadding="0" cellspacing="0" width="100%" bgcolor="#ffffff" style="border-collapse:collapse;background-color:#ffffff;border-radius:8px;padding:6px;" role="presentation">
+              <td style="padding:0 12px 10px;">
+                <table cellpadding="0" cellspacing="0" width="100%" bgcolor="#ffffff" style="border-collapse:collapse;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;" role="presentation">
                   ${rows}
                 </table>
               </td>
             </tr>
             <tr>
-              <td align="center" style="padding:8px 18px 18px;">
-                <div style="font-family:arial,sans-serif;font-size:14px;color:#1c283d;margin-bottom:10px;">Total Paid: <strong>${escapeHtml(
+              <td align="center" style="padding:8px 16px 16px;">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#0f172a;margin-bottom:10px;">Total Paid: <strong>${escapeHtml(
                   vars.totalPrice
                 )}</strong></div>
                 <a href="${escapeHtml(
                   vars.portalUrl
-                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 28px;border-radius:30px;font-family:arial,sans-serif;">${ctaText}</a>
+                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;padding:12px 26px;border-radius:30px;font-family:Arial,Helvetica,sans-serif;">${ctaText}</a>
               </td>
             </tr>
           </table>
@@ -353,56 +392,51 @@ export function renderBrandedEmailHtml({
       </tr>`;
   }
 
-  // Build Featured Product Card (for newProduct)
+  // Featured Product Card (for newProduct campaign)
   let productSpotlightBlock = '';
   if (!order && templateKey === 'newProduct' && product) {
     const pImg = toAbsoluteUrl(product.images?.[0] || product.image || '', baseUrl);
     const oldP = Number(product.oldPrice || product.price || 0);
     const finalP = Number(product.discount ? product.price * (1 - product.discount / 100) : product.price || 0);
-    const shortDesc = escapeHtml(String(product.description || '').slice(0, 140));
+    const shortDesc = escapeHtml(String(product.description || '').slice(0, 150));
     productSpotlightBlock = `
       <tr>
-        <td align="left" style="padding:10px 20px 28px;Margin:0;background-color:${bodyBg};">
-          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:4px solid #ffffff;border-radius:12px;" role="presentation">
+        <td align="left" style="padding:10px 20px 26px;background-color:${bodyBg};">
+          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:2px solid #f59e0b;border-radius:12px;" role="presentation">
             <tr>
-              <td align="center" style="padding:20px 20px 10px;">
-                <div style="font-family:Changa,arial,sans-serif;font-size:26px;font-weight:800;color:${primaryColor};line-height:28px;">${highlightTitle}</div>
-                <div style="font-family:arial,sans-serif;font-size:12px;font-weight:bold;color:#1c283d;letter-spacing:1px;margin-top:4px;">${highlightSubtitle}</div>
+              <td align="center" style="padding:18px 18px 8px;">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:800;color:#0f172a;">${highlightTitle}</div>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;color:#92400e;margin-top:2px;">${highlightSubtitle}</div>
               </td>
             </tr>
             ${
               pImg
-                ? `<tr><td align="center" style="padding:8px 20px;"><img src="${escapeHtml(
+                ? `<tr><td align="center" style="padding:8px 18px;"><img src="${escapeHtml(
                     pImg
-                  )}" alt="${escapeHtml(product.name)}" width="240" style="display:block;max-width:100%;height:auto;border-radius:10px;background:#ffffff;border:2px solid #ffffff;" /></td></tr>`
+                  )}" alt="" width="240" style="display:block;max-width:100%;height:auto;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;" /></td></tr>`
                 : ''
             }
             <tr>
-              <td align="center" style="padding:10px 24px 20px;font-family:arial,sans-serif;">
-                <div style="font-size:18px;font-weight:bold;color:#1c283d;margin-bottom:6px;">${escapeHtml(
+              <td align="center" style="padding:10px 22px 20px;font-family:Arial,Helvetica,sans-serif;">
+                <div style="font-size:18px;font-weight:bold;color:#0f172a;margin-bottom:6px;">${escapeHtml(
                   product.name
                 )}</div>
-                ${shortDesc ? `<div style="font-size:13px;color:#333333;line-height:19px;margin-bottom:10px;">${shortDesc}${String(product.description || '').length > 140 ? '…' : ''}</div>` : ''}
+                ${shortDesc ? `<div style="font-size:13px;color:#334155;line-height:19px;margin-bottom:10px;">${shortDesc}${String(product.description || '').length > 150 ? '…' : ''}</div>` : ''}
                 <div style="margin-bottom:14px;">
                   <span style="font-size:22px;font-weight:bold;color:${primaryColor};">${escapeHtml(
                     `${currency} ${finalP.toFixed(2)}`
                   )}</span>
                   ${
                     oldP > finalP
-                      ? `<span style="font-size:14px;color:#555555;text-decoration:line-through;margin-left:8px;">${escapeHtml(
+                      ? `<span style="font-size:14px;color:#64748b;text-decoration:line-through;margin-left:8px;">${escapeHtml(
                           `${currency} ${oldP.toFixed(2)}`
                         )}</span>`
-                      : ''
-                  }
-                  ${
-                    product.discount > 0
-                      ? `<span style="display:inline-block;background:${primaryColor};color:#ffffff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:20px;margin-left:6px;">-${product.discount}%</span>`
                       : ''
                   }
                 </div>
                 <a href="${escapeHtml(
                   vars.productUrl
-                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:13px 32px;border-radius:30px;">${ctaText}</a>
+                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:13px 30px;border-radius:30px;">${ctaText}</a>
               </td>
             </tr>
           </table>
@@ -410,20 +444,20 @@ export function renderBrandedEmailHtml({
       </tr>`;
   }
 
-  // Build Generic Highlight Promo Card (for customPromo or preview)
+  // Generic Promo Box
   let promoBoxBlock = '';
   if (!order && !productSpotlightBlock && (highlightTitle || highlightSubtitle)) {
     promoBoxBlock = `
       <tr>
-        <td align="left" style="padding:10px 20px 28px;Margin:0;background-color:${bodyBg};">
-          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:4px solid #ffffff;border-radius:12px;" role="presentation">
+        <td align="left" style="padding:10px 20px 26px;background-color:${bodyBg};">
+          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:2px solid #f59e0b;border-radius:12px;" role="presentation">
             <tr>
-              <td align="center" style="padding:24px 20px;">
-                <div style="font-family:Changa,arial,sans-serif;font-size:28px;font-weight:800;color:${primaryColor};line-height:30px;">${highlightTitle}</div>
-                <div style="font-family:arial,sans-serif;font-size:16px;font-weight:bold;color:#1c283d;margin:10px 0 18px;letter-spacing:0.5px;">${highlightSubtitle}</div>
+              <td align="center" style="padding:22px 18px;">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:800;color:#0f172a;">${highlightTitle}</div>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#92400e;margin:8px 0 16px;">${highlightSubtitle}</div>
                 <a href="${escapeHtml(
                   ctaUrl
-                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:13px 32px;border-radius:30px;">${ctaText}</a>
+                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 28px;border-radius:30px;">${ctaText}</a>
               </td>
             </tr>
           </table>
@@ -431,65 +465,52 @@ export function renderBrandedEmailHtml({
       </tr>`;
   }
 
-  const socialItems = [
-    settings?.socialFacebook
-      ? `<td style="padding:0 8px;"><a href="${escapeHtml(
-          settings.socialFacebook
-        )}" target="_blank"><img src="https://ednribl.stripocdn.email/content/assets/img/social-icons/logo-white/facebook-logo-white.png" alt="Facebook" width="28" height="28" style="display:block;border:0;" /></a></td>`
-      : '',
-    settings?.socialInstagram
-      ? `<td style="padding:0 8px;"><a href="${escapeHtml(
-          settings.socialInstagram
-        )}" target="_blank"><img src="https://ednribl.stripocdn.email/content/assets/img/social-icons/logo-white/instagram-logo-white.png" alt="Instagram" width="28" height="28" style="display:block;border:0;" /></a></td>`
-      : '',
-    settings?.socialYoutube
-      ? `<td style="padding:0 8px;"><a href="${escapeHtml(
-          settings.socialYoutube
-        )}" target="_blank"><img src="https://ednribl.stripocdn.email/content/assets/img/social-icons/logo-white/youtube-logo-white.png" alt="YouTube" width="28" height="28" style="display:block;border:0;" /></a></td>`
-      : '',
-    settings?.socialTwitter
-      ? `<td style="padding:0 8px;"><a href="${escapeHtml(
-          settings.socialTwitter
-        )}" target="_blank"><img src="https://ednribl.stripocdn.email/content/assets/img/social-icons/logo-white/x-logo-white.png" alt="Website" width="28" height="28" style="display:block;border:0;" /></a></td>`
-      : '',
-  ].filter(Boolean).join('');
+  // Crisp text-based social pills (zero broken remote icon images!)
+  const socialLinks = [
+    settings?.socialFacebook ? ['Facebook', settings.socialFacebook] : null,
+    settings?.socialInstagram ? ['Instagram', settings.socialInstagram] : null,
+    settings?.socialYoutube ? ['YouTube', settings.socialYoutube] : null,
+    settings?.socialTwitter ? ['Website', settings.socialTwitter] : null,
+  ]
+    .filter(Boolean)
+    .map(
+      ([label, href]) =>
+        `<a href="${escapeHtml(
+          href
+        )}" target="_blank" style="display:inline-block;color:#e2e8f0;background:rgba(255,255,255,0.12);text-decoration:none;font-size:11px;font-weight:bold;padding:6px 12px;border-radius:20px;margin:3px;">${label}</a>`
+    )
+    .join('');
 
   const html = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html dir="ltr" xmlns="http://www.w3.org/1999/xhtml" lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta content="width=device-width, initial-scale=1" name="viewport" />
-  <meta name="x-apple-disable-message-reformatting" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
   <title>${escapeHtml(subject)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;700;800&display=swap" rel="stylesheet" />
-  <style type="text/css">
-    @media only screen and (max-width:600px) {
-      .es-content-body, .es-footer-body { width:100% !important; max-width:600px !important; }
-      .adapt-img { width:100% !important; height:auto !important; }
-      .es-headline { font-size:28px !important; line-height:32px !important; }
-    }
-  </style>
 </head>
-<body style="width:100%;height:100%;font-family:arial,'helvetica neue',helvetica,sans-serif;padding:0;Margin:0;background-color:${outerBg};">
+<body style="width:100%;height:100%;font-family:Arial,Helvetica,sans-serif;padding:0;Margin:0;background-color:${outerBg};color:#0f172a;">
   <div style="background-color:${outerBg};padding:20px 10px;">
     <table width="100%" cellspacing="0" cellpadding="0" role="none" style="border-collapse:collapse;">
       <tr>
         <td align="center">
-          <table cellspacing="0" cellpadding="0" bgcolor="${bodyBg}" align="center" class="es-content-body" style="border-collapse:collapse;background-color:${bodyBg};width:600px;max-width:600px;border-radius:12px;overflow:hidden;" role="none">
-            <!-- Header Bar -->
+          <table cellspacing="0" cellpadding="0" bgcolor="${bodyBg}" align="center" width="100%" style="border-collapse:collapse;background-color:${bodyBg};max-width:600px;width:100%;border-radius:12px;overflow:hidden;" role="none">
+            <!-- Header Bar with Crisp White Badge for Logo -->
             <tr>
-              <td align="center" bgcolor="${headerBg}" style="padding:20px;background-color:${headerBg};">
-                <a href="${escapeHtml(baseUrl)}" target="_blank" style="text-decoration:none;">
-                  ${
-                    logoUrl
-                      ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(
-                          storeName
-                        )}" height="40" style="display:block;height:40px;width:auto;border:0;margin:0 auto;" />`
-                      : `<span style="font-family:Changa,arial,sans-serif;font-size:24px;font-weight:800;color:#ffffff;">${escapeHtml(
-                          storeName
-                        )}</span>`
-                  }
+              <td align="center" bgcolor="${headerBg}" style="padding:18px 20px;background-color:${headerBg};">
+                <a href="${escapeHtml(baseUrl)}" target="_blank" style="text-decoration:none;display:inline-block;">
+                  <span style="display:inline-block;background:#ffffff;padding:8px 18px;border-radius:10px;">
+                    ${
+                      logoSrc
+                        ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(
+                            storeName
+                          )}" height="36" style="display:block;height:36px;width:auto;border:0;margin:0 auto;" />`
+                        : `<span style="font-size:20px;font-weight:800;color:#0f172a;">${escapeHtml(
+                            storeName
+                          )}</span>`
+                    }
+                  </span>
                 </a>
               </td>
             </tr>
@@ -497,18 +518,22 @@ export function renderBrandedEmailHtml({
               heroBannerUrl
                 ? `<tr><td align="center" style="padding:0;font-size:0px;"><img src="${escapeHtml(
                     heroBannerUrl
-                  )}" alt="${escapeHtml(storeName)}" width="600" class="adapt-img" style="display:block;width:100%;max-width:600px;height:auto;border:0;" /></td></tr>`
+                  )}" alt="" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;" /></td></tr>`
                 : ''
             }
             <!-- Main Message Body -->
             <tr>
-              <td align="center" bgcolor="${bodyBg}" style="padding:32px 26px 18px;background-color:${bodyBg};">
-                <h1 class="es-headline" style="Margin:0;font-family:Changa,sans-serif;font-size:36px;font-weight:800;line-height:40px;color:${primaryColor};">${headlinePrimary}</h1>
-                <h1 class="es-headline" style="Margin:0;font-family:Changa,sans-serif;font-size:36px;font-weight:800;line-height:40px;color:${accentColor};">${headlineSecondary}</h1>
-                <p style="Margin:18px 0 22px;font-family:arial,'helvetica neue',helvetica,sans-serif;line-height:23px;color:#333333;font-size:15px;">${bodyText}</p>
-                <a href="${escapeHtml(
-                  ctaUrl
-                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#FFFFFF;font-size:14px;font-weight:bold;padding:14px 34px;border-radius:30px;text-decoration:none;font-family:arial,sans-serif;">${ctaText}</a>
+              <td align="center" bgcolor="${bodyBg}" style="padding:28px 24px 16px;background-color:${bodyBg};">
+                <h1 style="Margin:0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:800;line-height:34px;color:${primaryColor};">${headlinePrimary}</h1>
+                <h2 style="Margin:2px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:800;line-height:34px;color:${accentColor};">${headlineSecondary}</h2>
+                <p style="Margin:14px 0 18px;font-family:Arial,Helvetica,sans-serif;line-height:22px;color:#334155;font-size:14px;">${bodyText}</p>
+                ${
+                  !order
+                    ? `<a href="${escapeHtml(
+                        ctaUrl
+                      )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;font-size:14px;font-weight:bold;padding:13px 30px;border-radius:30px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;">${ctaText}</a>`
+                    : ''
+                }
               </td>
             </tr>
             ${orderItemsBlock}
@@ -516,27 +541,28 @@ export function renderBrandedEmailHtml({
             ${promoBoxBlock}
             <!-- Footer -->
             <tr>
-              <td align="center" bgcolor="${outerBg}" style="padding:26px 20px;background-color:${outerBg};" class="es-footer-body">
-                <div style="font-family:Changa,arial,sans-serif;font-size:18px;font-weight:700;color:#ffffff;margin-bottom:12px;">${escapeHtml(
+              <td align="center" bgcolor="${headerBg}" style="padding:24px 20px;background-color:${headerBg};">
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;margin-bottom:10px;">${escapeHtml(
                   storeName
                 )}</div>
-                ${
-                  socialItems
-                    ? `<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 14px;"><tr>${socialItems}</tr></table>`
-                    : ''
-                }
+                ${socialLinks ? `<div style="margin-bottom:12px;">${socialLinks}</div>` : ''}
                 ${
                   settings?.storeWhatsapp
-                    ? `<div style="margin:0 auto 14px;"><a href="${escapeHtml(
+                    ? `<div style="margin-bottom:12px;"><a href="${escapeHtml(
                         settings.storeWhatsapp
-                      )}" target="_blank" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 18px;border-radius:30px;font-family:arial,sans-serif;">Chat on WhatsApp</a></div>`
+                      )}" target="_blank" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 18px;border-radius:30px;font-family:Arial,Helvetica,sans-serif;">Chat on WhatsApp</a></div>`
                     : ''
                 }
-                <p style="Margin:0 0 8px;font-family:arial,sans-serif;font-size:12px;line-height:18px;color:#E2E8F0;">${footerNote}</p>
-                <p style="Margin:0;font-family:arial,sans-serif;font-size:12px;line-height:18px;color:#CBD5E1;">
-                  <a href="${escapeHtml(privacyUrl)}" target="_blank" style="color:${primaryColor};text-decoration:underline;">Privacy Policy</a>
-                  &nbsp;•&nbsp;
-                  <a href="${escapeHtml(unsubscribeUrl)}" target="_blank" style="color:${primaryColor};text-decoration:underline;">Unsubscribe</a>
+                <p style="Margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#cbd5e1;">${footerNote}</p>
+                <p style="Margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:18px;color:#94a3b8;">
+                  <a href="${escapeHtml(privacyUrl)}" target="_blank" style="color:#f8fafc;text-decoration:underline;">Privacy Policy</a>
+                  ${
+                    !isTransactional
+                      ? ` &nbsp;•&nbsp; <a href="${escapeHtml(
+                          unsubscribeUrl
+                        )}" target="_blank" style="color:#f8fafc;text-decoration:underline;">Unsubscribe</a>`
+                      : ''
+                  }
                 </p>
               </td>
             </tr>
@@ -551,13 +577,29 @@ export function renderBrandedEmailHtml({
   const text = `${interpolate(merged.headlinePrimary, vars)} ${interpolate(
     merged.headlineSecondary,
     vars
-  )}\n\n${interpolate(merged.bodyText, vars)}\n\n${interpolate(merged.ctaText, vars)}: ${ctaUrl}`;
+  )}\n\n${interpolate(merged.bodyText, vars)}${
+    textItems ? `\n\nOrder Items:\n${textItems}` : ''
+  }\n\n${interpolate(merged.ctaText, vars)}: ${ctaUrl}\n\n${
+    settings?.storeWhatsapp ? `WhatsApp Support: ${settings.storeWhatsapp}\n` : ''
+  }${storeName} — A Concern of EvoRise Media`;
 
   return { subject, html, text };
 }
 
+function buildLogoAttachments(useCidLogo) {
+  if (!useCidLogo || !fs.existsSync(LOCAL_LOGO_PATH)) return [];
+  return [
+    {
+      filename: 'pdfmart-logo.png',
+      path: LOCAL_LOGO_PATH,
+      cid: 'pdfmart-logo',
+      contentType: 'image/png',
+    },
+  ];
+}
+
 /**
- * Send a branded email and log outcome in EmailLog.
+ * Send a branded email (with inline CID logo and clean headers) and log outcome in EmailLog.
  */
 export async function sendBrandedEmail({
   to,
@@ -568,6 +610,8 @@ export async function sendBrandedEmail({
   templateKey = 'custom',
   orderId,
   settings,
+  extraAttachments = [],
+  includeCidLogo = true,
 }) {
   const activeSettings = settings || (await SiteSetting.findOne()) || {};
   const normalizedTo = String(to || '').trim().toLowerCase();
@@ -577,6 +621,11 @@ export async function sendBrandedEmail({
 
   try {
     const { transporter, cfg } = createTransporter(activeSettings);
+    const attachments = [
+      ...buildLogoAttachments(includeCidLogo),
+      ...(Array.isArray(extraAttachments) ? extraAttachments : []),
+    ];
+
     const info = await transporter.sendMail({
       from: `"${cfg.fromName}" <${cfg.user}>`,
       to: normalizedTo,
@@ -584,6 +633,10 @@ export async function sendBrandedEmail({
       subject,
       html,
       text,
+      attachments,
+      headers: {
+        'X-Entity-Ref-ID': orderId ? String(orderId) : String(Date.now()),
+      },
     });
 
     await EmailLog.create({
@@ -609,6 +662,60 @@ export async function sendBrandedEmail({
     }).catch(() => {});
     throw err;
   }
+}
+
+/**
+ * Hydrate order items with the latest digitalFileUrl/digitalFileName/image from Product collection
+ * so updated PDFs replace any old snapshot (e.g., dummy.pdf) automatically!
+ */
+async function hydrateOrderWithLatestProducts(order) {
+  const cloned = order.toObject ? order.toObject() : { ...order };
+  const productIds = (cloned.items || [])
+    .map((it) => (typeof it.product === 'object' ? it.product?._id : it.product))
+    .filter(Boolean);
+  if (productIds.length > 0) {
+    const liveProducts = await Product.find({ _id: { $in: productIds } })
+      .select('name images digitalFileUrl digitalFileName productType')
+      .lean();
+    const map = new Map(liveProducts.map((p) => [String(p._id), p]));
+    cloned.items = (cloned.items || []).map((it) => {
+      const pid = String(typeof it.product === 'object' ? it.product?._id : it.product || '');
+      const live = map.get(pid);
+      if (!live) return it;
+      return {
+        ...it,
+        image: live.images?.[0] || it.image || '',
+        digitalFileUrl: live.digitalFileUrl || it.digitalFileUrl || '',
+        digitalFileName: live.digitalFileName || it.digitalFileName || '',
+        productType: live.productType || it.productType || 'physical',
+      };
+    });
+  }
+  return cloned;
+}
+
+/**
+ * Collect local PDF attachments (≤ 10 MB each) if any order items point to /uploads/...
+ */
+function buildOrderPdfAttachments(hydratedOrder) {
+  const attachments = [];
+  for (const item of hydratedOrder.items || []) {
+    const raw = String(item.digitalFileUrl || '');
+    if (raw.startsWith('/uploads/') || raw.startsWith('uploads/')) {
+      const cleanRel = raw.replace(/^\/+/, '');
+      const absPath = path.resolve(__dirname, '..', cleanRel);
+      if (fs.existsSync(absPath)) {
+        const stat = fs.statSync(absPath);
+        if (stat.size > 0 && stat.size <= 10 * 1024 * 1024) {
+          attachments.push({
+            filename: item.digitalFileName || path.basename(absPath),
+            path: absPath,
+          });
+        }
+      }
+    }
+  }
+  return attachments;
 }
 
 /**
@@ -639,7 +746,17 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     return { skipped: true, reason: 'No customer email on order' };
   }
 
-  await saveCustomerEmail({ email: recipient, name: recipientName, source: order.isGuest ? 'guest_order' : 'user_order' });
+  await saveCustomerEmail({
+    email: recipient,
+    name: recipientName,
+    source: order.isGuest ? 'guest_order' : 'user_order',
+  });
+
+  const hydratedOrder = await hydrateOrderWithLatestProducts(order);
+  const hasDummyPdf = (hydratedOrder.items || []).some((it) =>
+    /dummy\.pdf/i.test(String(it.digitalFileUrl || ''))
+  );
+  const pdfAttachments = buildOrderPdfAttachments(hydratedOrder);
 
   const templates = getMergedTemplates(settings);
   const { subject, html, text } = renderBrandedEmailHtml({
@@ -647,8 +764,9 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     template: templates.orderVerified,
     settings,
     variables: { customerName: recipientName },
-    order,
+    order: hydratedOrder,
     recipientEmail: recipient,
+    useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
   });
 
   const result = await sendBrandedEmail({
@@ -660,11 +778,13 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     templateKey: 'orderVerified',
     orderId: order._id,
     settings,
+    extraAttachments: pdfAttachments,
+    includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
   });
 
   order.deliveryEmailSentAt = new Date();
   await order.save().catch(() => {});
-  return result;
+  return { ...result, hasDummyPdf, attachedCount: pdfAttachments.length };
 }
 
 /**
@@ -689,14 +809,16 @@ export async function sendOrderPlacedEmail(order) {
   }
   if (!recipient) return { skipped: true };
 
+  const hydratedOrder = await hydrateOrderWithLatestProducts(order);
   const templates = getMergedTemplates(settings);
   const { subject, html, text } = renderBrandedEmailHtml({
     templateKey: 'orderPlaced',
     template: templates.orderPlaced,
     settings,
     variables: { customerName: recipientName },
-    order,
+    order: hydratedOrder,
     recipientEmail: recipient,
+    useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
   });
 
   const result = await sendBrandedEmail({
@@ -708,6 +830,7 @@ export async function sendOrderPlacedEmail(order) {
     templateKey: 'orderPlaced',
     orderId: order._id,
     settings,
+    includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
   });
 
   order.orderPlacedEmailSentAt = new Date();
@@ -716,10 +839,7 @@ export async function sendOrderPlacedEmail(order) {
 }
 
 /**
- * Collect and deduplicate ALL customer emails from:
- * - Registered Users
- * - Guest Orders
- * - Newsletter Subscribers
+ * Collect and deduplicate ALL customer emails from Users, Guest Orders, and Newsletter Subscribers.
  */
 export async function collectAllCustomerEmails() {
   const map = new Map();
@@ -750,8 +870,13 @@ export async function collectAllCustomerEmails() {
   const [subscribers, users, guestOrders] = await Promise.all([
     Subscriber.find().lean(),
     User.find({ role: 'user' }).select('name email phone totalOrdersCount createdAt').lean(),
-    Order.find({ guestEmail: { $exists: true, $ne: '' } })
-      .select('guestEmail shippingAddress createdAt')
+    Order.find({
+      $or: [
+        { guestEmail: { $exists: true, $ne: '' } },
+        { deliveryEmail: { $exists: true, $ne: '' } },
+      ],
+    })
+      .select('guestEmail deliveryEmail shippingAddress createdAt')
       .lean(),
   ]);
 
@@ -773,7 +898,7 @@ export async function collectAllCustomerEmails() {
     })
   );
   guestOrders.forEach((o) =>
-    upsert(o.guestEmail, {
+    upsert(o.deliveryEmail || o.guestEmail, {
       name: o.shippingAddress?.fullName || '',
       phone: o.shippingAddress?.phone || '',
       source: 'guest_order',
