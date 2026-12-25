@@ -416,11 +416,11 @@ export default function MyOrders() {
               </select>
             }
           />
-          {filteredOrders.map((order) => (
-            <div key={order._id} className="bg-white rounded-lg border p-6">
+          {filteredOrders.map((order, orderIdx) => (
+            <div key={order._id} className="bg-white rounded-lg border p-4 sm:p-6">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4 pb-4 border-b">
                 <div>
-                  <p className="text-sm text-gray-500">Order ID</p>
+                  <p className="text-sm text-gray-500">Order #{orderIdx + 1} • ID</p>
                   <p className="font-semibold">{order._id.slice(-8).toUpperCase()}</p>
                 </div>
                 <div className="mt-2 md:mt-0">
@@ -495,62 +495,101 @@ export default function MyOrders() {
               </div>
 
               <div className="space-y-3">
-                <h3 className="font-semibold mb-2">Order Items:</h3>
-                {order.items.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-4 p-3 bg-gray-50 rounded-md"
-                  >
-                    <img
-                      src={item.image || "https://via.placeholder.com/100"}
-                      alt={item.name}
-                      className="w-16 h-16 object-contain bg-white rounded border"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-medium">{item.name}</p>
-                        {item.productType === "digital" && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
-                            <FileText className="w-3 h-3" /> Digital Product
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-500">Quantity: {item.quantity}</p>
-                      {item.productType === "digital" && item.digitalFileUrl && (
-                        <div className="mt-2">
-                          {isOrderPdfUnlocked(order, settings) ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => triggerPdfDownload(item.digitalFileUrl, item.digitalFileName || `${item.name}.pdf`)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 transition"
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                Download {item.digitalFileName || "PDF"}
-                              </button>
-                              <a
-                                href={getPdfViewUrl(item.digitalFileUrl)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-black transition"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                Open / View PDF Link
-                              </a>
-                            </div>
+                <h3 className="font-semibold mb-2">
+                  Order Items ({order.items?.length || 0}):
+                </h3>
+                {order.items.map((item, index) => {
+                  const productId = typeof item.product === "object" ? item.product?._id : item.product;
+                  return (
+                    <div
+                      key={index}
+                      className="flex items-start sm:items-center gap-3 sm:gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100"
+                    >
+                      <span className="w-6 h-6 rounded-md bg-gray-900 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
+                        {index + 1}
+                      </span>
+                      {productId ? (
+                        <Link to={`/product/${productId}`} className="flex-shrink-0 group">
+                          <img
+                            src={item.image || "https://via.placeholder.com/100"}
+                            alt={item.name}
+                            className="w-14 h-14 sm:w-16 sm:h-16 object-contain bg-white rounded border group-hover:border-red-400 transition"
+                          />
+                        </Link>
+                      ) : (
+                        <img
+                          src={item.image || "https://via.placeholder.com/100"}
+                          alt={item.name}
+                          className="w-14 h-14 sm:w-16 sm:h-16 object-contain bg-white rounded border flex-shrink-0"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {productId ? (
+                            <Link
+                              to={`/product/${productId}`}
+                              className="font-semibold text-gray-900 hover:text-red-600 transition underline-offset-2 hover:underline"
+                            >
+                              {item.name}
+                            </Link>
                           ) : (
-                            <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded inline-block">
-                              {order.manualPayment?.verificationStatus === "rejected"
-                                ? "Payment rejected — please contact support"
-                                : "Download unlocks once payment is verified by Admin"}
+                            <p className="font-semibold text-gray-900">{item.name}</p>
+                          )}
+                          {item.productType === "digital" && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                              <FileText className="w-3 h-3" /> Digital Product
                             </span>
                           )}
                         </div>
-                      )}
+                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                          <p className="text-sm text-gray-500">Quantity: {item.quantity}</p>
+                          {productId && (
+                            <Link
+                              to={`/product/${productId}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 hover:underline"
+                            >
+                              View Details <ExternalLink className="w-3 h-3" />
+                            </Link>
+                          )}
+                        </div>
+                        {item.productType === "digital" && item.digitalFileUrl && (
+                          <div className="mt-2">
+                            {isOrderPdfUnlocked(order, settings) ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => triggerPdfDownload(item.digitalFileUrl, item.digitalFileName || `${item.name}.pdf`)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 transition"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  Download {item.digitalFileName || "PDF"}
+                                </button>
+                                <a
+                                  href={getPdfViewUrl(item.digitalFileUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-black transition"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  Open / View PDF Link
+                                </a>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded inline-block">
+                                {order.manualPayment?.verificationStatus === "rejected"
+                                  ? "Payment rejected — please contact support"
+                                  : "Download unlocks once payment is verified by Admin"}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <p className="font-semibold text-sm sm:text-base whitespace-nowrap">
+                        {formatPrice(item.price * item.quantity)}
+                      </p>
                     </div>
-                    <p className="font-semibold">{formatPrice(item.price * item.quantity)}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="mt-4 pt-4 border-t">
