@@ -856,13 +856,20 @@ export default function AdminEmailPanel() {
 
           <div className="bg-white rounded-xl border p-4 shadow-sm">
             <p className="text-xs font-bold text-gray-500 mb-2">Campaign Email Preview</p>
-            <iframe
-              title="Campaign Preview"
-              srcDoc={campaignPreviewHtml}
-              sandbox=""
-              className="w-full bg-gray-100 rounded-lg border"
-              style={{ height: "580px" }}
-            />
+            {campaignPreviewHtml ? (
+              <iframe
+                key={`${campaignTpl}-${campaignProductId}-${campaignPreviewHtml.length}`}
+                title="Campaign Preview"
+                srcDoc={campaignPreviewHtml}
+                sandbox="allow-same-origin"
+                className="w-full bg-gray-100 rounded-lg border block"
+                style={{ height: "620px" }}
+              />
+            ) : (
+              <div className="w-full h-[620px] flex items-center justify-center bg-gray-50 rounded-lg border text-xs text-gray-500">
+                Loading campaign preview...
+              </div>
+            )}
           </div>
         </div>
       )}
