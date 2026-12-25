@@ -309,7 +309,10 @@ const CheckoutPage = () => {
     if (ok) navigate("/orders");
   };
 
-  if (!isAuthenticated || cart.items.length === 0) {
+  if (
+    (!isAuthenticated && settings?.enableGuestCheckout === false) ||
+    (effectiveItems.length === 0 && !orderSuccessRef.current)
+  ) {
     return null;
   }
 
