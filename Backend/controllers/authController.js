@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { generateToken, generateRefreshToken } from '../middleware/auth.js';
+import { autoLinkGuestOrdersForUser } from './orderController.js';
 
 export const DEFAULT_ADMIN_EMAIL = 'nstasin81@gmail.com';
 
@@ -66,6 +67,7 @@ export const signup = async (req, res) => {
     user.refreshToken = refreshToken;
     Object.assign(user, captureRequestMeta(req));
     await user.save({ validateBeforeSave: false });
+    await autoLinkGuestOrdersForUser(user).catch(() => {});
 
     res.status(201).json({
       success: true,
@@ -106,6 +108,7 @@ export const login = async (req, res) => {
     user.refreshToken = refreshToken;
     Object.assign(user, captureRequestMeta(req));
     await user.save({ validateBeforeSave: false });
+    await autoLinkGuestOrdersForUser(user).catch(() => {});
 
     res.json({
       success: true,
@@ -162,6 +165,7 @@ export const firebaseSync = async (req, res) => {
     user.refreshToken = refreshToken;
     Object.assign(user, captureRequestMeta(req));
     await user.save({ validateBeforeSave: false });
+    await autoLinkGuestOrdersForUser(user).catch(() => {});
 
     res.json({
       success: true,

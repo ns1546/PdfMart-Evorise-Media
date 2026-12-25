@@ -240,11 +240,43 @@ export const createOrder = async (req, res) => {
   }
 };
 
+export const autoLinkGuestOrdersForUser = async (user) => {
+  if (!user?._id) return 0;
+  const orFilters = [];
+  if (user.email) {
+    orFilters.push({ guestEmail: String(user.email).toLowerCase().trim() });
+  }
+  const phoneDigits = String(user.phone || '').replace(/\D/g, '');
+  if (phoneDigits.length >= 6) {
+    const tail = phoneDigits.slice(-8);
+    const regex = new RegExp(tail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    orFilters.push({ 'shippingAddress.phone': regex });
+    orFilters.push({ 'manualPayment.senderNumber': regex });
+  }
+  if (orFilters.length === 0) return 0;
+
+  const toClaim = await Order.find({ isGuest: true, $or: orFilters });
+  if (toClaim.length === 0) return 0;
+
+  let claimedAmount = 0;
+  for (const ord of toClaim) {
+    ord.user = user._id;
+    ord.isGuest = false;
+    await ord.save();
+    claimedAmount += ord.totalPrice || 0;
+  }
+  await User.findByIdAndUpdate(user._id, {
+    $inc: { totalOrdersCount: toClaim.length, totalSpentAmount: claimedAmount },
+  });
+  return toClaim.length;
+};
+
 // @desc    Get user's orders
 // @route   GET /api/orders
 // @access  Private
 export const getMyOrders = async (req, res) => {
   try {
+    await autoLinkGuestOrdersForUser(req.user).catch(() => {});
     const orders = await Order.find({ user: req.user.id })
       .populate('items.product', 'name images')
       .sort({ createdAt: -1 });

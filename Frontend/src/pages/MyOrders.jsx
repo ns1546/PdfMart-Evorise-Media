@@ -6,7 +6,7 @@ import { useSettings } from "../context/SettingsContext";
 import { useLanguage } from "../context/LanguageContext";
 import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
-import { Package, Download, FileText, ExternalLink, MessageCircle, Copy } from "lucide-react";
+import { Package, Download, FileText, ExternalLink, MessageCircle, Copy, CheckCircle2, UserPlus, Clock, ShieldCheck } from "lucide-react";
 import { formatPrice } from "../utils/currency";
 import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 
@@ -21,9 +21,14 @@ export default function MyOrders() {
   const [lookupPhone, setLookupPhone] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
   const [searchParams] = useSearchParams();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, signup } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
+
+  const [quickName, setQuickName] = useState("");
+  const [quickEmail, setQuickEmail] = useState("");
+  const [quickPassword, setQuickPassword] = useState("");
+  const [creatingAccount, setCreatingAccount] = useState(false);
 
   const filteredOrders = useMemo(() => {
     let list = [...orders];
@@ -135,6 +140,40 @@ export default function MyOrders() {
     return list;
   }, [orders, settings]);
 
+  const urlOrderId = searchParams.get("order");
+  const latestOrder = useMemo(() => {
+    if (urlOrderId) {
+      return orders.find((o) => String(o._id) === String(urlOrderId)) || orders[0] || null;
+    }
+    return orders[0] || null;
+  }, [orders, urlOrderId]);
+
+  useEffect(() => {
+    if (!isAuthenticated && latestOrder) {
+      if (!quickName) setQuickName(latestOrder.shippingAddress?.fullName || "");
+      if (!quickEmail) setQuickEmail(latestOrder.guestEmail || "");
+    }
+  }, [isAuthenticated, latestOrder]);
+
+  const handleQuickCreateAccount = async (e) => {
+    e.preventDefault();
+    if (!quickName.trim() || !quickEmail.trim()) {
+      toast.error("Please enter your name and email");
+      return;
+    }
+    if (quickPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    setCreatingAccount(true);
+    const res = await signup(quickName.trim(), quickEmail.trim(), quickPassword);
+    setCreatingAccount(false);
+    if (res?.success) {
+      setQuickPassword("");
+      await fetchOrders();
+    }
+  };
+
   if (!isAuthenticated && settings?.enableGuestCheckout === false) {
     return (
       <div className="container mx-auto px-4 py-12 text-center">
@@ -186,24 +225,128 @@ export default function MyOrders() {
         )}
       </div>
 
+      {urlOrderId && latestOrder && (
+        <div className="mb-6 bg-gradient-to-br from-emerald-50 via-white to-green-50 border border-emerald-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-700 flex-shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold text-gray-900">
+                  Order #{String(latestOrder._id).slice(-8).toUpperCase()} Confirmed!
+                </h2>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                  {isOrderPdfUnlocked(latestOrder, settings)
+                    ? "Your purchase is ready! Download or open your files directly below — no extra steps needed."
+                    : "Your order is saved automatically. Your downloads unlock right here automatically as soon as payment is verified."}
+                </p>
+              </div>
+            </div>
+            <span
+              className={`self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                isOrderPdfUnlocked(latestOrder, settings)
+                  ? "bg-emerald-600 text-white"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {isOrderPdfUnlocked(latestOrder, settings) ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" /> Ready to Download
+                </>
+              ) : (
+                <>
+                  <Clock className="w-3.5 h-3.5" /> Pending Verification
+                </>
+              )}
+            </span>
+          </div>
+
+          {isOrderPdfUnlocked(latestOrder, settings) &&
+            (latestOrder.items || []).some((it) => it.productType === "digital" && it.digitalFileUrl) && (
+              <div className="mt-4 pt-4 border-t border-emerald-200/70 flex flex-wrap gap-2">
+                {(latestOrder.items || [])
+                  .filter((it) => it.productType === "digital" && it.digitalFileUrl)
+                  .map((it, idx) => (
+                    <div key={idx} className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => triggerPdfDownload(it.digitalFileUrl, it.digitalFileName || `${it.name}.pdf`)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                      >
+                        <Download className="w-4 h-4" />
+                        Download {it.name}
+                      </button>
+                      <a
+                        href={getPdfViewUrl(it.digitalFileUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-semibold transition"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        View Online
+                      </a>
+                    </div>
+                  ))}
+              </div>
+            )}
+        </div>
+      )}
+
       {!isAuthenticated && (
-        <div className="mb-4 bg-red-50 border border-red-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs sm:text-sm text-red-900">
-            <strong>Want to save all your PDFs in a permanent account?</strong> Create a free account or sign in — your guest orders link automatically!
-          </p>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Link
-              to="/signup?redirect=/account"
-              className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
-            >
-              Create Free Account
-            </Link>
-            <Link
-              to="/login?redirect=/account"
-              className="px-3.5 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 hover:bg-red-100 text-xs font-bold"
-            >
-              Sign In
-            </Link>
+        <div className="mb-5 bg-white border border-red-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-red-50 text-red-600 flex-shrink-0">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-gray-900">
+                  Save {orders.length > 0 ? "Your Purchased Products" : "Your Orders"} to a Permanent Account
+                </h3>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Set a password once to access all your purchases and PDFs from any device anytime. Already have an account?{" "}
+                  <Link to="/login?redirect=/orders" className="text-red-600 font-bold hover:underline">
+                    Sign In
+                  </Link>
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleQuickCreateAccount} className="grid grid-cols-1 sm:grid-cols-4 gap-2 w-full lg:w-auto lg:min-w-[540px]">
+              <input
+                type="text"
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                placeholder="Full Name"
+                required
+                className="border border-gray-300 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              />
+              <input
+                type="email"
+                value={quickEmail}
+                onChange={(e) => setQuickEmail(e.target.value)}
+                placeholder="Email Address"
+                required
+                className="border border-gray-300 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              />
+              <input
+                type="password"
+                value={quickPassword}
+                onChange={(e) => setQuickPassword(e.target.value)}
+                placeholder="Set Password (6+ chars)"
+                minLength={6}
+                required
+                className="border border-gray-300 rounded-lg px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-red-500 outline-none"
+              />
+              <button
+                type="submit"
+                disabled={creatingAccount}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap transition disabled:opacity-50"
+              >
+                {creatingAccount ? "Saving..." : "Save to Account"}
+              </button>
+            </form>
           </div>
         </div>
       )}
@@ -317,12 +460,12 @@ export default function MyOrders() {
                       onClick={() => {
                         const portalUrl = `${window.location.origin}/orders?order=${order._id}&token=${order.guestAccessToken}`;
                         navigator.clipboard?.writeText(portalUrl);
-                        toast.success("Personal Portal Link copied! Save it to open your PDFs anytime.");
+                        toast.success("Order link copied!");
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      Copy My Portal Link
+                      Copy Link
                     </button>
                   )}
                   {settings?.enableWhatsappDelivery !== false && (() => {
@@ -333,7 +476,7 @@ export default function MyOrders() {
                           order.manualPayment?.senderNumber
                             ? ` Paid from ${order.manualPayment.senderNumber}.`
                             : ""
-                        } Please share my PDF/product.`
+                        } Please check my order.`
                       );
                       const waLink = rawWa.includes("?") ? `${rawWa}&text=${msg}` : `${rawWa}?text=${msg}`;
                       return (
@@ -341,10 +484,10 @@ export default function MyOrders() {
                           href={waLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold transition shadow-xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-green-200 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-semibold transition"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          {settings?.whatsappDeliveryLabel || "Get PDF via WhatsApp"}
+                          WhatsApp Support
                         </a>
                       );
                   })()}

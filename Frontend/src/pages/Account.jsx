@@ -76,11 +76,25 @@ export default function Account() {
   useEffect(() => {
     if (!isAuthenticated) return;
     setOrdersLoading(true);
-    orderAPI
-      .getMyOrders()
-      .then((res) => setMyOrders(res.data?.orders || []))
-      .catch(() => {})
-      .finally(() => setOrdersLoading(false));
+    const loadAccountOrders = async () => {
+      try {
+        const raw = localStorage.getItem("pdfmart_guest_orders");
+        const tokens = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(tokens) && tokens.length > 0) {
+          const claimRes = await orderAPI.claimGuestOrders({ tokens }).catch(() => null);
+          if (claimRes?.data?.claimedCount > 0) {
+            localStorage.removeItem("pdfmart_guest_orders");
+          }
+        }
+        const res = await orderAPI.getMyOrders();
+        setMyOrders(res.data?.orders || []);
+      } catch {
+        // ignore
+      } finally {
+        setOrdersLoading(false);
+      }
+    };
+    loadAccountOrders();
   }, [isAuthenticated]);
 
   const handleAvatarUpload = async (e) => {

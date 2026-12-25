@@ -68,6 +68,7 @@ export const AuthProvider = ({ children }) => {
           if (mounted && response.data?.user) {
             setUser(response.data.user);
             setIsAuthenticated(true);
+            claimAnyGuestOrders();
           }
         } catch {
           localStorage.removeItem('token');
