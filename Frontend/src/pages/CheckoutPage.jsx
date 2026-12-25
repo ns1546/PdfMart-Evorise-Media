@@ -136,7 +136,8 @@ const CheckoutPage = () => {
   }, [isAuthenticated, cart.items.length, user, navigate, settings?.paymentMode]);
 
   const handleChange = (e) => {
-    const next = { ...formData, [e.target.name]: e.target.value };
+    const key = e.target.name === "email" ? "guestEmail" : e.target.name;
+    const next = { ...formData, [key]: e.target.value };
     setFormData(next);
 
     if (!shippingTrackedRef.current && next.fullName && next.phone && next.address) {
@@ -363,7 +364,7 @@ const CheckoutPage = () => {
         </div>
       )}
 
-      <form ref={formRef} onSubmit={handleSubmit}>
+      <form ref={formRef} autoComplete="on" onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           {/* Billing Details */}
           <div>
@@ -402,16 +403,16 @@ const CheckoutPage = () => {
                 />
               </div>
               <div>
-                <label htmlFor="checkout-email" className="block text-sm font-medium mb-1">
+                <label htmlFor="email" className="block text-sm font-medium mb-1">
                   Delivery Email Address*{" "}
                   <span className="text-xs text-gray-500 font-normal">
                     (we will send your product &amp; order updates here)
                   </span>
                 </label>
                 <input
-                  id="checkout-email"
+                  id="email"
                   type="email"
-                  name="guestEmail"
+                  name="email"
                   autoComplete="email"
                   inputMode="email"
                   value={formData.guestEmail || ""}
