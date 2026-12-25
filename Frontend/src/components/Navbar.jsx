@@ -11,7 +11,6 @@ import {
   UserCircle,
   Menu,
   X,
-  Globe,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -73,18 +72,20 @@ function Navbar() {
             <div
               role="group"
               aria-label="Switch Language"
-              className="absolute left-0 inline-flex items-center gap-0.5 p-0.5 rounded-full bg-gray-100 border border-gray-200/90 shadow-xs"
+              className="absolute left-0 inline-grid grid-cols-2 items-center p-0.5 rounded-md bg-gray-100 border border-gray-300/80 shadow-xs select-none"
             >
-              <Globe className="w-3 h-3 text-gray-500 ml-1 mr-0.5 flex-shrink-0" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[4px] bg-red-600 shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={{ transform: lang === "bn" ? "translateX(100%)" : "translateX(0%)" }}
+              />
               <button
                 type="button"
                 onClick={() => setLang("en")}
                 aria-label="English"
                 aria-pressed={lang === "en"}
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight transition-all ${
-                  lang === "en"
-                    ? "bg-red-600 text-white shadow-xs"
-                    : "text-gray-600 hover:text-gray-900"
+                className={`relative z-10 px-1.5 py-0.5 text-[10px] font-bold tracking-tight text-center transition-colors duration-200 ${
+                  lang === "en" ? "text-white" : "text-gray-700 hover:text-gray-900"
                 }`}
               >
                 EN
@@ -94,10 +95,8 @@ function Navbar() {
                 onClick={() => setLang("bn")}
                 aria-label="Bangla"
                 aria-pressed={lang === "bn"}
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold leading-tight transition-all ${
-                  lang === "bn"
-                    ? "bg-red-600 text-white shadow-xs"
-                    : "text-gray-600 hover:text-gray-900"
+                className={`relative z-10 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-center transition-colors duration-200 ${
+                  lang === "bn" ? "text-white" : "text-gray-700 hover:text-gray-900"
                 }`}
               >
                 বাং
@@ -253,18 +252,20 @@ function Navbar() {
           <div
             role="group"
             aria-label="Switch Language"
-            className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-gray-100 border border-gray-200/90 shadow-xs flex-shrink-0"
+            className="relative inline-grid grid-cols-2 items-center p-0.5 rounded-md bg-gray-100 border border-gray-300/80 shadow-xs flex-shrink-0 select-none"
           >
-            <Globe className="w-3.5 h-3.5 text-gray-500 ml-1.5 mr-0.5 flex-shrink-0" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[4px] bg-red-600 shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ transform: lang === "bn" ? "translateX(100%)" : "translateX(0%)" }}
+            />
             <button
               type="button"
               onClick={() => setLang("en")}
               aria-label="English"
               aria-pressed={lang === "en"}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight transition-all ${
-                lang === "en"
-                  ? "bg-red-600 text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
+              className={`relative z-10 px-2 py-1 text-[11px] font-bold tracking-tight text-center transition-colors duration-200 ${
+                lang === "en" ? "text-white" : "text-gray-700 hover:text-gray-900"
               }`}
             >
               EN
@@ -274,10 +275,8 @@ function Navbar() {
               onClick={() => setLang("bn")}
               aria-label="Bangla"
               aria-pressed={lang === "bn"}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold leading-tight transition-all ${
-                lang === "bn"
-                  ? "bg-red-600 text-white shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
+              className={`relative z-10 px-2 py-1 text-[11px] font-bold leading-tight text-center transition-colors duration-200 ${
+                lang === "bn" ? "text-white" : "text-gray-700 hover:text-gray-900"
               }`}
             >
               বাং
