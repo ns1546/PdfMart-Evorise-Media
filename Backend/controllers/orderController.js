@@ -29,6 +29,14 @@ export const createOrder = async (req, res) => {
     if (!req.user && settings && settings.enableGuestCheckout === false) {
       return res.status(401).json({ message: 'Please sign in to place an order (Guest checkout is currently disabled).' });
     }
+
+    // Require valid email address for every purchase (guest or account) so we can deliver PDFs & updates
+    const buyerEmail = String(req.user?.email || req.body.guestEmail || '').trim().toLowerCase();
+    if (!buyerEmail || !/^\S+@\S+\.\S+$/.test(buyerEmail)) {
+      return res.status(400).json({
+        message: 'Please provide a valid email address so we can send your order confirmation and product downloads.',
+      });
+    }
     const isManualMobilePay = ['bkash', 'nagad'].includes(paymentMethod);
     const manualAllowed = !settings || settings.paymentMode !== 'automated';
 

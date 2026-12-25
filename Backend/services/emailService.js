@@ -525,6 +525,13 @@ export function renderBrandedEmailHtml({
                     ? `<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 14px;"><tr>${socialItems}</tr></table>`
                     : ''
                 }
+                ${
+                  settings?.storeWhatsapp
+                    ? `<div style="margin:0 auto 14px;"><a href="${escapeHtml(
+                        settings.storeWhatsapp
+                      )}" target="_blank" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 18px;border-radius:30px;font-family:arial,sans-serif;">Chat on WhatsApp</a></div>`
+                    : ''
+                }
                 <p style="Margin:0 0 8px;font-family:arial,sans-serif;font-size:12px;line-height:18px;color:#E2E8F0;">${footerNote}</p>
                 <p style="Margin:0;font-family:arial,sans-serif;font-size:12px;line-height:18px;color:#CBD5E1;">
                   <a href="${escapeHtml(privacyUrl)}" target="_blank" style="color:${primaryColor};text-decoration:underline;">Privacy Policy</a>

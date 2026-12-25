@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
@@ -331,6 +331,28 @@ const CheckoutPage = () => {
         Cart / <span className="text-black font-medium">Checkout</span>
       </div>
 
+      {!isAuthenticated && (
+        <div className="mb-6 p-4 rounded-xl bg-gray-50 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-sm text-gray-800">
+            <strong className="text-gray-900">Fast Guest Checkout Active</strong> — No account required! Just enter your email below to receive your product &amp; order portal.
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link
+              to="/login?redirect=/checkout"
+              className="px-3.5 py-1.5 rounded-lg bg-white border border-gray-300 text-gray-800 hover:bg-gray-100 text-xs font-bold"
+            >
+              Sign In
+            </Link>
+            <Link
+              to="/signup?redirect=/checkout"
+              className="px-3.5 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      )}
+
       {user?.savedCheckout?.address && (
         <div className="mb-6 p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm flex items-center gap-2">
           <BookmarkCheck className="w-4 h-4 text-green-600 flex-shrink-0" />
@@ -368,10 +390,10 @@ const CheckoutPage = () => {
                   className="w-full border rounded-md px-3 py-2"
                 />
               </div>
-              {!isAuthenticated && (
+              {!isAuthenticated ? (
                 <div>
                   <label className="block text-sm font-medium mb-1">
-                    {t("emailOptional")}
+                    Email Address* <span className="text-xs text-gray-500 font-normal">(we will send your product &amp; order updates here)</span>
                   </label>
                   <input
                     type="email"
@@ -379,7 +401,20 @@ const CheckoutPage = () => {
                     value={formData.guestEmail || ""}
                     onChange={handleChange}
                     placeholder="you@example.com"
-                    className="w-full border rounded-md px-3 py-2"
+                    required
+                    className="w-full border rounded-md px-3 py-2 focus:ring-2 focus:ring-red-500 outline-none"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Delivery Email <span className="text-xs text-gray-500 font-normal">(order &amp; PDF downloads will be sent here)</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={user?.email || ""}
+                    disabled
+                    className="w-full border rounded-md px-3 py-2 bg-gray-50 text-gray-600"
                   />
                 </div>
               )}
@@ -704,6 +739,25 @@ const CheckoutPage = () => {
                   }}
                 />
               </div>
+
+              {settings?.enableWhatsappDelivery !== false && (() => {
+                const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";
+                const names = effectiveItems.map((i) => i.product?.name || "Item").join(", ");
+                const msg = encodeURIComponent(
+                  `Hello! I'm checking out on ${settings?.storeName || "PDFMart"} for: ${names} (Total: ${formatPrice(totalPrice)}). I need help with my order.`
+                );
+                const waUrl = rawWa.includes("?") ? `${rawWa}&text=${msg}` : `${rawWa}?text=${msg}`;
+                return (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 text-green-800 text-xs sm:text-sm font-bold transition"
+                  >
+                    Need help or want WhatsApp support? Chat on WhatsApp
+                  </a>
+                );
+              })()}
             </div>
           </div>
         </div>
