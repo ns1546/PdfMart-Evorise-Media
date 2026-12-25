@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { orderAPI } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { useLanguage } from "../context/LanguageContext";
 import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
-import { Package, Download, FileText, ExternalLink, MessageCircle } from "lucide-react";
+import { Package, Download, FileText, ExternalLink, MessageCircle, Copy } from "lucide-react";
 import { formatPrice } from "../utils/currency";
 import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 
@@ -20,6 +20,7 @@ export default function MyOrders() {
   const [sortBy, setSortBy] = useState("createdAt:desc");
   const [lookupPhone, setLookupPhone] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
+  const [searchParams] = useSearchParams();
   const { isAuthenticated } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
@@ -69,8 +70,25 @@ export default function MyOrders() {
   const fetchGuestOrders = async () => {
     setLoading(true);
     try {
-      const tokens = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || "[]");
-      if (Array.isArray(tokens) && tokens.length > 0) {
+      const urlOrderId = searchParams.get("order");
+      const urlToken = searchParams.get("token");
+      let tokens = [];
+      try {
+        tokens = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || "[]");
+        if (!Array.isArray(tokens)) tokens = [];
+      } catch {
+        tokens = [];
+      }
+
+      if (urlOrderId && urlToken) {
+        const exists = tokens.some((t) => t.orderId === urlOrderId && t.token === urlToken);
+        if (!exists) {
+          tokens = [{ orderId: urlOrderId, token: urlToken }, ...tokens];
+          localStorage.setItem(GUEST_ORDERS_KEY, JSON.stringify(tokens));
+        }
+      }
+
+      if (tokens.length > 0) {
         const res = await orderAPI.lookupGuestOrders({ tokens });
         setOrders(res.data?.orders || []);
       } else {
@@ -292,9 +310,22 @@ export default function MyOrders() {
                   <p className="text-sm text-gray-500">Total</p>
                   <p className="font-bold text-lg text-red-500">{formatPrice(order.totalPrice)}</p>
                 </div>
-                {settings?.enableWhatsappDelivery !== false && (
-                  <div className="mt-3 md:mt-0">
-                    {(() => {
+                <div className="mt-3 md:mt-0 flex flex-wrap items-center gap-2">
+                  {order.isGuest && order.guestAccessToken && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const portalUrl = `${window.location.origin}/orders?order=${order._id}&token=${order.guestAccessToken}`;
+                        navigator.clipboard?.writeText(portalUrl);
+                        toast.success("Personal Portal Link copied! Save it to open your PDFs anytime.");
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition shadow-xs"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy My Portal Link
+                    </button>
+                  )}
+                  {settings?.enableWhatsappDelivery !== false && (() => {
                       const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";
                       const productNames = (order.items || []).map((i) => i.name).join(", ");
                       const msg = encodeURIComponent(
@@ -316,9 +347,8 @@ export default function MyOrders() {
                           {settings?.whatsappDeliveryLabel || "Get PDF via WhatsApp"}
                         </a>
                       );
-                    })()}
-                  </div>
-                )}
+                  })()}
+                </div>
               </div>
 
               <div className="space-y-3">

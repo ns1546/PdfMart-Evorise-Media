@@ -174,13 +174,47 @@ export const AuthProvider = ({ children }) => {
 
   const signup = async (name, email, password) => {
     try {
-      const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      await fbUpdateProfile(credential.user, { displayName: name.trim() });
-      const syncedUser = await syncFirebaseUserToBackend(credential.user, name.trim());
-      toast.success('Account created successfully!');
-      return { success: true, user: syncedUser };
+      let fbUser = null;
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await fbUpdateProfile(credential.user, { displayName: name.trim() });
+        fbUser = credential.user;
+      } catch (fbErr) {
+        if (fbErr?.code === 'auth/email-already-in-use') {
+          try {
+            const existingCred = await signInWithEmailAndPassword(auth, email.trim(), password);
+            fbUser = existingCred.user;
+          } catch {
+            toast.error('An account with this email already exists. Please Sign In instead.');
+            return { success: false, error: 'Email already in use' };
+          }
+        } else {
+          throw fbErr;
+        }
+      }
+
+      try {
+        const syncedUser = await syncFirebaseUserToBackend(fbUser, name.trim());
+        toast.success('Account created successfully!');
+        return { success: true, user: syncedUser };
+      } catch {
+        // Fallback to direct backend register if firebaseSync fails
+        const regRes = await authAPI.register({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        });
+        const { token, refreshToken, user: backendUser } = regRes.data;
+        if (token) localStorage.setItem('token', token);
+        if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
+        setUser(backendUser);
+        setIsAuthenticated(true);
+        await claimAnyGuestOrders();
+        toast.success('Account created successfully!');
+        return { success: true, user: backendUser };
+      }
     } catch (error) {
-      let message = error?.message || 'Signup failed';
+      let message = error?.response?.data?.message || error?.message || 'Signup failed';
       if (error?.code === 'auth/email-already-in-use') {
         message = 'An account with this email already exists.';
       } else if (error?.code === 'auth/weak-password') {

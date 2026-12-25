@@ -45,6 +45,7 @@ const CheckoutPage = () => {
   const shippingTrackedRef = useRef(false);
   const formRef = useRef(null);
   const orderSuccessRef = useRef(false);
+  const lastOrderRef = useRef(null);
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(() => {
@@ -229,6 +230,7 @@ const CheckoutPage = () => {
 
       if (res.data?.order) {
         const createdOrder = res.data.order;
+        lastOrderRef.current = createdOrder;
         if (!isAuthenticated) {
           try {
             const existingGuest = JSON.parse(localStorage.getItem(GUEST_ORDERS_KEY) || "[]");
@@ -306,7 +308,14 @@ const CheckoutPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const ok = await submitOrderCore();
-    if (ok) navigate("/orders");
+    if (ok) {
+      const ord = lastOrderRef.current;
+      if (!isAuthenticated && ord?._id && ord?.guestAccessToken) {
+        navigate(`/orders?order=${ord._id}&token=${ord.guestAccessToken}`);
+      } else {
+        navigate("/orders");
+      }
+    }
   };
 
   if (
@@ -684,7 +693,14 @@ const CheckoutPage = () => {
                     return await submitOrderCore();
                   }}
                   onAnimationDone={() => {
-                    setTimeout(() => navigate("/orders"), 550);
+                    setTimeout(() => {
+                      const ord = lastOrderRef.current;
+                      if (!isAuthenticated && ord?._id && ord?.guestAccessToken) {
+                        navigate(`/orders?order=${ord._id}&token=${ord.guestAccessToken}`);
+                      } else {
+                        navigate("/orders");
+                      }
+                    }, 550);
                   }}
                 />
               </div>
