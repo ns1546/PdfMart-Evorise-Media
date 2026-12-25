@@ -1489,19 +1489,23 @@ export default function AdminDashboard() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-gray-50 text-gray-600 border-b text-xs uppercase">
                     <tr>
+                      <th className="p-3">#</th>
                       <th className="p-3">Order ID</th>
                       <th className="p-3">Customer</th>
                       <th className="p-3">Items</th>
                       <th className="p-3">Total Amount</th>
                       <th className="p-3">Status</th>
                       <th className="p-3">Delivery Sent</th>
-                      <th className="p-3">Date</th>
+                      <th className="p-3">Date &amp; Time</th>
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {orders.map((ord) => (
+                    {orders.map((ord, idx) => (
                       <tr key={ord._id} className="hover:bg-gray-50">
+                        <td className="p-3 font-bold text-gray-500 text-xs">
+                          {((orderPagination.page || 1) - 1) * 25 + idx + 1}
+                        </td>
                         <td className="p-3 font-mono font-medium">#{ord._id.slice(-8)}</td>
                         <td className="p-3">
                           <button
@@ -1607,8 +1611,13 @@ export default function AdminDashboard() {
                             >
                               {ord.deliveryEmailSentAt ? "✉ Mailed ✓" : "✉ Not Mailed"}
                               {ord.deliveryEmailSentAt && (
-                                <span className="block text-[9px] font-normal opacity-80">
-                                  {new Date(ord.deliveryEmailSentAt).toLocaleDateString()}
+                                <span className="block text-[9px] font-normal opacity-80 whitespace-nowrap">
+                                  {new Date(ord.deliveryEmailSentAt).toLocaleString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                  })}
                                 </span>
                               )}
                             </button>
@@ -1624,15 +1633,33 @@ export default function AdminDashboard() {
                             >
                               {ord.whatsappSentAt ? "WA Sent ✓" : "WA Not Sent"}
                               {ord.whatsappSentAt && (
-                                <span className="block text-[9px] font-normal opacity-80">
-                                  {new Date(ord.whatsappSentAt).toLocaleDateString()}
+                                <span className="block text-[9px] font-normal opacity-80 whitespace-nowrap">
+                                  {new Date(ord.whatsappSentAt).toLocaleString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                  })}
                                 </span>
                               )}
                             </button>
                           </div>
                         </td>
-                        <td className="p-3 text-gray-500">
-                          {new Date(ord.createdAt).toLocaleDateString()}
+                        <td className="p-3 text-gray-700 text-xs whitespace-nowrap">
+                          <div className="font-semibold">
+                            {new Date(ord.createdAt).toLocaleDateString("en-US", {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </div>
+                          <div className="text-[11px] text-gray-500">
+                            {new Date(ord.createdAt).toLocaleTimeString("en-US", {
+                              hour: "numeric",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </div>
                         </td>
                         <td className="p-3 text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -1769,18 +1796,22 @@ export default function AdminDashboard() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-gray-50 text-gray-600 border-b text-xs uppercase">
                     <tr>
+                      <th className="p-3">#</th>
                       <th className="p-3">Customer</th>
                       <th className="p-3">Phone &amp; City</th>
                       <th className="p-3">Orders / Spent</th>
                       <th className="p-3">Role</th>
                       <th className="p-3">Issued Password</th>
-                      <th className="p-3">Joined</th>
+                      <th className="p-3">Joined Date &amp; Time</th>
                       <th className="p-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {usersList.map((u) => (
+                    {usersList.map((u, idx) => (
                       <tr key={u._id} className="hover:bg-gray-50">
+                        <td className="p-3 font-bold text-gray-500 text-xs">
+                          {((userPagination.page || 1) - 1) * 25 + idx + 1}
+                        </td>
                         <td className="p-3">
                           <button
                             type="button"
@@ -1833,8 +1864,21 @@ export default function AdminDashboard() {
                             <span className="text-xs text-gray-400">Not set by admin</span>
                           )}
                         </td>
-                        <td className="p-3 text-gray-500 text-xs">
-                          {new Date(u.createdAt).toLocaleDateString()}
+                        <td className="p-3 text-gray-700 text-xs whitespace-nowrap">
+                          <div className="font-semibold">
+                            {new Date(u.createdAt).toLocaleDateString("en-US", {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </div>
+                          <div className="text-[11px] text-gray-500">
+                            {new Date(u.createdAt).toLocaleTimeString("en-US", {
+                              hour: "numeric",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </div>
                         </td>
                         <td className="p-3 text-right">
                           <div className="flex items-center justify-end gap-1.5 flex-wrap">
