@@ -88,6 +88,7 @@ export default function AdminDashboard() {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [funnelData, setFunnelData] = useState(null);
   const [digitalUploading, setDigitalUploading] = useState(false);
+  const [busyOrderActionId, setBusyOrderActionId] = useState(null);
 
   // Server-side Search, Sort & Pagination states (thousands-ready)
   const [prodQuery, setProdQuery] = useState({ search: "", category: "", productType: "", status: "", sort: "createdAt:desc", page: 1 });
@@ -513,22 +514,36 @@ export default function AdminDashboard() {
   };
 
   const handleVerifyManualPayment = async (orderId, action) => {
+    if (busyOrderActionId === orderId) return;
+    setBusyOrderActionId(orderId);
     try {
       const res = await adminAPI.verifyManualPayment(orderId, action);
       toast.success(res.data?.message || (action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected"));
       fetchData();
     } catch {
       toast.error("Failed to verify transaction");
+    } finally {
+      setBusyOrderActionId(null);
     }
   };
 
-  const handleSendOrderEmail = async (orderId) => {
+  const handleSendOrderEmail = async (ord) => {
+    const orderId = typeof ord === "object" ? ord._id : ord;
+    if (busyOrderActionId === orderId) return;
+    if (typeof ord === "object" && ord.deliveryEmailSentAt) {
+      if (!window.confirm("A delivery email was already sent for this order. Send again?")) {
+        return;
+      }
+    }
+    setBusyOrderActionId(orderId);
     try {
       const res = await emailAPI.sendOrderEmail(orderId);
       toast.success(res.data?.message || "PDF delivery email sent!");
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send email");
+    } finally {
+      setBusyOrderActionId(null);
     }
   };
 
@@ -1578,10 +1593,11 @@ export default function AdminDashboard() {
                                     <>
                                       <button
                                         type="button"
+                                        disabled={busyOrderActionId === ord._id}
                                         onClick={() => handleVerifyManualPayment(ord._id, "verify")}
-                                        className="px-2 py-0.5 bg-green-600 text-white rounded font-bold hover:bg-green-700"
+                                        className="px-2 py-0.5 bg-green-600 text-white rounded font-bold hover:bg-green-700 disabled:opacity-50"
                                       >
-                                        Verify ✓
+                                        {busyOrderActionId === ord._id ? "Verifying..." : "Verify ✓"}
                                       </button>
                                       <button
                                         type="button"
@@ -1702,8 +1718,11 @@ export default function AdminDashboard() {
                             })()}
                             <button
                               type="button"
-                              disabled={!(ord.deliveryEmail || ord.guestEmail || ord.user?.email)}
-                              onClick={() => handleSendOrderEmail(ord._id)}
+                              disabled={
+                                busyOrderActionId === ord._id ||
+                                !(ord.deliveryEmail || ord.guestEmail || ord.user?.email)
+                              }
+                              onClick={() => handleSendOrderEmail(ord)}
                               className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                               title={
                                 ord.deliveryEmail || ord.guestEmail || ord.user?.email
@@ -1711,7 +1730,7 @@ export default function AdminDashboard() {
                                   : "No email address on this order"
                               }
                             >
-                              Mail PDF
+                              {busyOrderActionId === ord._id ? "Sending..." : "Mail PDF"}
                             </button>
                             <button
                               onClick={() => setSelectedOrder(ord)}

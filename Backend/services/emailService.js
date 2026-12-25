@@ -720,14 +720,13 @@ function buildOrderPdfAttachments(hydratedOrder) {
 
 /**
  * Send Order Payment Verified & Digital Product Delivery Email.
+ * Uses an atomic DB lock on `deliveryEmailSentAt` BEFORE calling SMTP so rapid clicks
+ * or simultaneous Verify + Status updates can NEVER send duplicate emails.
  */
 export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
   const settings = (await SiteSetting.findOne()) || {};
   if (!force && (settings.emailEnabled === false || settings.autoEmailOnVerify === false)) {
     return { skipped: true, reason: 'Auto-email disabled' };
-  }
-  if (!force && order.deliveryEmailSentAt) {
-    return { skipped: true, reason: 'Already sent' };
   }
 
   let recipient = order.deliveryEmail || order.guestEmail || '';
@@ -746,45 +745,76 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     return { skipped: true, reason: 'No customer email on order' };
   }
 
-  await saveCustomerEmail({
-    email: recipient,
-    name: recipientName,
-    source: order.isGuest ? 'guest_order' : 'user_order',
-  });
+  // Atomic lock: only the FIRST caller wins when not forcing resend
+  const lockTimestamp = new Date();
+  if (!force) {
+    const locked = await Order.findOneAndUpdate(
+      { _id: order._id, $or: [{ deliveryEmailSentAt: { $exists: false } }, { deliveryEmailSentAt: null }] },
+      { $set: { deliveryEmailSentAt: lockTimestamp } },
+      { new: true }
+    );
+    if (!locked) {
+      return { skipped: true, reason: 'Already sent (or send in progress)' };
+    }
+    order.deliveryEmailSentAt = lockTimestamp;
+  } else {
+    // Even on manual force resend, prevent accidental double-clicks within 15 seconds
+    const recentLog = await EmailLog.findOne({
+      orderId: order._id,
+      templateKey: 'orderVerified',
+      status: 'sent',
+      createdAt: { $gt: new Date(Date.now() - 15_000) },
+    }).lean();
+    if (recentLog) {
+      return { skipped: true, reason: 'Email was just sent a few seconds ago.' };
+    }
+    await Order.findByIdAndUpdate(order._id, { $set: { deliveryEmailSentAt: lockTimestamp } });
+    order.deliveryEmailSentAt = lockTimestamp;
+  }
 
-  const hydratedOrder = await hydrateOrderWithLatestProducts(order);
-  const hasDummyPdf = (hydratedOrder.items || []).some((it) =>
-    /dummy\.pdf/i.test(String(it.digitalFileUrl || ''))
-  );
-  const pdfAttachments = buildOrderPdfAttachments(hydratedOrder);
+  try {
+    await saveCustomerEmail({
+      email: recipient,
+      name: recipientName,
+      source: order.isGuest ? 'guest_order' : 'user_order',
+    });
 
-  const templates = getMergedTemplates(settings);
-  const { subject, html, text } = renderBrandedEmailHtml({
-    templateKey: 'orderVerified',
-    template: templates.orderVerified,
-    settings,
-    variables: { customerName: recipientName },
-    order: hydratedOrder,
-    recipientEmail: recipient,
-    useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
-  });
+    const hydratedOrder = await hydrateOrderWithLatestProducts(order);
+    const hasDummyPdf = (hydratedOrder.items || []).some((it) =>
+      /dummy\.pdf/i.test(String(it.digitalFileUrl || ''))
+    );
+    const pdfAttachments = buildOrderPdfAttachments(hydratedOrder);
 
-  const result = await sendBrandedEmail({
-    to: recipient,
-    recipientName,
-    subject,
-    html,
-    text,
-    templateKey: 'orderVerified',
-    orderId: order._id,
-    settings,
-    extraAttachments: pdfAttachments,
-    includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
-  });
+    const templates = getMergedTemplates(settings);
+    const { subject, html, text } = renderBrandedEmailHtml({
+      templateKey: 'orderVerified',
+      template: templates.orderVerified,
+      settings,
+      variables: { customerName: recipientName },
+      order: hydratedOrder,
+      recipientEmail: recipient,
+      useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+    });
 
-  order.deliveryEmailSentAt = new Date();
-  await order.save().catch(() => {});
-  return { ...result, hasDummyPdf, attachedCount: pdfAttachments.length };
+    const result = await sendBrandedEmail({
+      to: recipient,
+      recipientName,
+      subject,
+      html,
+      text,
+      templateKey: 'orderVerified',
+      orderId: order._id,
+      settings,
+      extraAttachments: pdfAttachments,
+      includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+    });
+
+    return { ...result, hasDummyPdf, attachedCount: pdfAttachments.length };
+  } catch (err) {
+    // Roll back lock if SMTP send failed so Admin can retry
+    await Order.findByIdAndUpdate(order._id, { $unset: { deliveryEmailSentAt: 1 } }).catch(() => {});
+    throw err;
+  }
 }
 
 /**
