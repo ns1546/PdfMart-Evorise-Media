@@ -166,6 +166,8 @@ export const adminAPI = {
     api.put(`/admin/orders/${id}`, typeof payload === 'string' ? { status: payload } : payload),
   verifyManualPayment: (id, action, note = '') =>
     api.put(`/admin/orders/${id}/verify-payment`, { action, note }),
+  markOrderDelivery: (id, channel, sent = true) =>
+    api.put(`/admin/orders/${id}/mark-delivery`, { channel, sent }),
   deleteOrder: (id) => api.delete(`/admin/orders/${id}`),
   getUsers: (params) => api.get('/admin/users', { params }),
   createAdmin: (data) => api.post('/admin/users/create-admin', data),

@@ -93,7 +93,7 @@ export default function AdminDashboard() {
   const [prodQuery, setProdQuery] = useState({ search: "", category: "", productType: "", status: "", sort: "createdAt:desc", page: 1 });
   const [prodPagination, setProdPagination] = useState({ page: 1, pages: 1, total: 0 });
 
-  const [orderQuery, setOrderQuery] = useState({ search: "", status: "", isPaid: "", paymentMethod: "", sort: "createdAt:desc", page: 1 });
+  const [orderQuery, setOrderQuery] = useState({ search: "", status: "", isPaid: "", paymentMethod: "", deliveryFilter: "", sort: "createdAt:desc", page: 1 });
   const [orderPagination, setOrderPagination] = useState({ page: 1, pages: 1, total: 0 });
 
   const [userQuery, setUserQuery] = useState({ search: "", role: "", sort: "createdAt:desc", page: 1 });
@@ -250,6 +250,7 @@ export default function AdminDashboard() {
           status: orderQuery.status,
           isPaid: orderQuery.isPaid,
           paymentMethod: orderQuery.paymentMethod,
+          deliveryFilter: orderQuery.deliveryFilter,
           sortBy,
           sortOrder,
           page: orderQuery.page,
@@ -525,8 +526,40 @@ export default function AdminDashboard() {
     try {
       const res = await emailAPI.sendOrderEmail(orderId);
       toast.success(res.data?.message || "PDF delivery email sent!");
+      fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send email");
+    }
+  };
+
+  const handleMarkOrderDelivery = async (orderId, channel, sent = true, silent = false) => {
+    try {
+      await adminAPI.markOrderDelivery(orderId, channel, sent);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o._id === orderId
+            ? {
+                ...o,
+                ...(channel === "whatsapp"
+                  ? { whatsappSentAt: sent ? new Date().toISOString() : null }
+                  : { deliveryEmailSentAt: sent ? new Date().toISOString() : null }),
+              }
+            : o
+        )
+      );
+      if (!silent) {
+        toast.success(
+          channel === "whatsapp"
+            ? sent
+              ? "Marked WhatsApp Sent ✓"
+              : "Marked WhatsApp Not Sent"
+            : sent
+            ? "Marked Email Sent ✓"
+            : "Marked Email Not Sent"
+        );
+      }
+    } catch {
+      if (!silent) toast.error("Failed to update delivery status");
     }
   };
 
@@ -1058,7 +1091,9 @@ export default function AdminDashboard() {
                             <td className="p-3 font-mono font-medium">#{ord._id.slice(-8)}</td>
                             <td className="p-3">
                               <p className="font-medium text-gray-900">{ord.user?.name || "Customer"}</p>
-                              <p className="text-xs text-gray-500">{ord.user?.email || "N/A"}</p>
+                              <p className="text-xs text-gray-500">
+                              {ord.deliveryEmail || ord.guestEmail || ord.user?.email || "N/A"}
+                            </p>
                             </td>
                             <td className="p-3 font-semibold text-red-600">
                               {formatPrice(ord.totalPrice)}
@@ -1435,6 +1470,17 @@ export default function AdminDashboard() {
                       <option value="card">Card</option>
                       <option value="cash">Cash</option>
                     </select>
+                    <select
+                      value={orderQuery.deliveryFilter}
+                      onChange={(e) => setOrderQuery((q) => ({ ...q, deliveryFilter: e.target.value, page: 1 }))}
+                      className="border rounded-lg px-2.5 py-1.5 text-sm bg-white"
+                    >
+                      <option value="">All Delivery</option>
+                      <option value="email_pending">Not Mailed Yet</option>
+                      <option value="email_sent">Email Sent ✓</option>
+                      <option value="wa_pending">WA Not Sent Yet</option>
+                      <option value="wa_sent">WhatsApp Sent ✓</option>
+                    </select>
                   </>
                 }
               />
@@ -1448,6 +1494,7 @@ export default function AdminDashboard() {
                       <th className="p-3">Items</th>
                       <th className="p-3">Total Amount</th>
                       <th className="p-3">Status</th>
+                      <th className="p-3">Delivery Sent</th>
                       <th className="p-3">Date</th>
                       <th className="p-3 text-right">Actions</th>
                     </tr>
@@ -1465,7 +1512,9 @@ export default function AdminDashboard() {
                             <p className="font-semibold text-gray-900 group-hover:text-red-600 underline-offset-2 group-hover:underline">
                               {ord.user?.name || ord.shippingAddress?.fullName || "Customer"}
                             </p>
-                            <p className="text-xs text-gray-500">{ord.user?.email || "N/A"}</p>
+                            <p className="text-xs text-gray-500">
+                              {ord.deliveryEmail || ord.guestEmail || ord.user?.email || "N/A"}
+                            </p>
                             {ord.shippingAddress?.phone && (
                               <p className="text-[11px] text-gray-400">{ord.shippingAddress.phone}</p>
                             )}
@@ -1544,6 +1593,44 @@ export default function AdminDashboard() {
                             )}
                           </div>
                         </td>
+                        <td className="p-3">
+                          <div className="flex flex-col gap-1.5 min-w-[125px]">
+                            <button
+                              type="button"
+                              onClick={() => handleMarkOrderDelivery(ord._id, "email", !ord.deliveryEmailSentAt)}
+                              title="Click to toggle Email Sent status"
+                              className={`text-[11px] px-2 py-0.5 rounded font-bold text-left transition ${
+                                ord.deliveryEmailSentAt
+                                  ? "bg-indigo-100 text-indigo-800 hover:bg-indigo-200"
+                                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                              }`}
+                            >
+                              {ord.deliveryEmailSentAt ? "✉ Mailed ✓" : "✉ Not Mailed"}
+                              {ord.deliveryEmailSentAt && (
+                                <span className="block text-[9px] font-normal opacity-80">
+                                  {new Date(ord.deliveryEmailSentAt).toLocaleDateString()}
+                                </span>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMarkOrderDelivery(ord._id, "whatsapp", !ord.whatsappSentAt)}
+                              title="Click to toggle WhatsApp Sent status"
+                              className={`text-[11px] px-2 py-0.5 rounded font-bold text-left transition ${
+                                ord.whatsappSentAt
+                                  ? "bg-green-100 text-green-800 hover:bg-green-200"
+                                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                              }`}
+                            >
+                              {ord.whatsappSentAt ? "WA Sent ✓" : "WA Not Sent"}
+                              {ord.whatsappSentAt && (
+                                <span className="block text-[9px] font-normal opacity-80">
+                                  {new Date(ord.whatsappSentAt).toLocaleDateString()}
+                                </span>
+                              )}
+                            </button>
+                          </div>
+                        </td>
                         <td className="p-3 text-gray-500">
                           {new Date(ord.createdAt).toLocaleDateString()}
                         </td>
@@ -1578,8 +1665,9 @@ export default function AdminDashboard() {
                                   href={`https://wa.me/${waPhone}?text=${waText}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={() => handleMarkOrderDelivery(ord._id, "whatsapp", true, true)}
                                   className="px-2.5 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-semibold flex items-center gap-1"
-                                  title="Send Product / PDF directly to Customer on WhatsApp"
+                                  title="Send Product / PDF directly to Customer on WhatsApp (auto-marks WA Sent)"
                                 >
                                   WhatsApp
                                 </a>

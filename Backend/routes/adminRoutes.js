@@ -14,6 +14,7 @@ import {
   getOrderDetails,
   updateOrderStatus,
   verifyManualPayment,
+  markOrderDeliveryChannel,
   deleteOrder,
   getAllUsers,
   getCustomerProfile,
@@ -66,6 +67,7 @@ router.get('/orders', getAllOrders);
 router.get('/orders/:id', getOrderDetails);
 router.put('/orders/:id', updateOrderStatus);
 router.put('/orders/:id/verify-payment', verifyManualPayment);
+router.put('/orders/:id/mark-delivery', markOrderDeliveryChannel);
 router.delete('/orders/:id', deleteOrder);
 
 // Users Management & Full Customer 360 Profile

@@ -549,6 +549,7 @@ export const getAllOrders = async (req, res) => {
     const status = (req.query.status || '').trim();
     const isPaid = req.query.isPaid;
     const paymentMethod = (req.query.paymentMethod || '').trim();
+    const deliveryFilter = (req.query.deliveryFilter || '').trim();
     const sortBy = req.query.sortBy || 'createdAt';
     const sortOrder = req.query.sortOrder === 'asc' ? 1 : -1;
 
@@ -557,6 +558,10 @@ export const getAllOrders = async (req, res) => {
     if (paymentMethod) query.paymentMethod = paymentMethod;
     if (isPaid === 'true') query.isPaid = true;
     if (isPaid === 'false') query.isPaid = false;
+    if (deliveryFilter === 'email_sent') query.deliveryEmailSentAt = { $ne: null };
+    if (deliveryFilter === 'email_pending') query.deliveryEmailSentAt = { $eq: null };
+    if (deliveryFilter === 'wa_sent') query.whatsappSentAt = { $ne: null };
+    if (deliveryFilter === 'wa_pending') query.whatsappSentAt = { $eq: null };
 
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -734,6 +739,30 @@ export const verifyManualPayment = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Verification failed' });
+  }
+};
+
+// @desc    Mark or unmark Email / WhatsApp delivery channel for an order (Admin)
+// @route   PUT /api/admin/orders/:id/mark-delivery
+// @access  Private/Admin
+export const markOrderDeliveryChannel = async (req, res) => {
+  try {
+    const { channel, sent = true } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (channel === 'whatsapp') {
+      order.whatsappSentAt = sent ? new Date() : null;
+    } else if (channel === 'email') {
+      order.deliveryEmailSentAt = sent ? new Date() : null;
+    } else {
+      return res.status(400).json({ message: 'Invalid delivery channel' });
+    }
+    await order.save();
+    res.json({ success: true, order });
+  } catch (error) {
+    res.status(500).json({ message: error.message || 'Failed to update delivery tracking' });
   }
 };
 

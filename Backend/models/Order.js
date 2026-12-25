@@ -177,6 +177,9 @@ const orderSchema = new mongoose.Schema(
     deliveryEmailSentAt: {
       type: Date,
     },
+    whatsappSentAt: {
+      type: Date,
+    },
     orderPlacedEmailSentAt: {
       type: Date,
     },
