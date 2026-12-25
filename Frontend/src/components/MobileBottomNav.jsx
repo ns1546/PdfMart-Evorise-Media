@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
-import { Home, LayoutGrid, Download, MessageCircle, User, X, ChevronRight } from "lucide-react";
+import { Home, LayoutGrid, Package, MessageCircle, User, X, ChevronRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -119,8 +119,8 @@ export default function MobileBottomNav() {
               }`
             }
           >
-            <Download className="w-5 h-5" />
-            <span>{settings?.storeMode === "physical" ? t("orders") : t("downloads")}</span>
+            <Package className="w-5 h-5" />
+            <span>{t("myOrders")}</span>
           </NavLink>
 
           <a
