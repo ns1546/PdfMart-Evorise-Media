@@ -7,6 +7,7 @@ import Wishlist from '../models/Wishlist.js';
 import FunnelEvent from '../models/FunnelEvent.js';
 import ContactMessage from '../models/ContactMessage.js';
 import upload from '../middleware/upload.js';
+import { sendOrderVerifiedEmail } from '../services/emailService.js';
 
 // @desc    Get dashboard statistics
 // @route   GET /api/admin/dashboard
@@ -656,6 +657,12 @@ export const updateOrderStatus = async (req, res) => {
     await order.populate('user', 'name email');
     await order.populate('items.product', 'name images');
 
+    if (order.isPaid || order.status === 'delivered') {
+      sendOrderVerifiedEmail(order).catch((e) =>
+        console.warn('Auto delivery email failed:', e.message)
+      );
+    }
+
     res.json({
       success: true,
       message: 'Order updated successfully',
@@ -701,9 +708,28 @@ export const verifyManualPayment = async (req, res) => {
     }
 
     await order.save();
+    await order.populate('user', 'name email');
+
+    let emailStatus = null;
+    if (action === 'verify') {
+      try {
+        const er = await sendOrderVerifiedEmail(order);
+        emailStatus = er?.skipped ? 'skipped' : 'sent';
+      } catch (e) {
+        console.warn('Auto verify delivery email failed:', e.message);
+        emailStatus = 'failed';
+      }
+    }
+
     res.json({
       success: true,
-      message: action === 'verify' ? 'Payment verified & order marked paid!' : 'Payment marked as rejected',
+      message:
+        action === 'verify'
+          ? emailStatus === 'sent'
+            ? 'Payment verified & PDF delivery email sent!'
+            : 'Payment verified & order marked paid!'
+          : 'Payment marked as rejected',
+      emailStatus,
       order,
     });
   } catch (error) {

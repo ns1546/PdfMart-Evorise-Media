@@ -168,6 +168,12 @@ const orderSchema = new mongoose.Schema(
     deliveredAt: {
       type: Date,
     },
+    deliveryEmailSentAt: {
+      type: Date,
+    },
+    orderPlacedEmailSentAt: {
+      type: Date,
+    },
     status: {
       type: String,
       enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],

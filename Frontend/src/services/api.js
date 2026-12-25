@@ -229,4 +229,16 @@ export const pagesAPI = {
   deletePage: (id) => api.delete(`/pages/admin/${id}`),
 };
 
+// Email Engine, Templates, Customer Mailing List & Campaigns API (Admin)
+export const emailAPI = {
+  getOverview: () => api.get('/admin/email/overview'),
+  saveSettings: (data) => api.put('/admin/email/settings', data),
+  previewTemplate: (data) => api.post('/admin/email/preview', data),
+  sendTest: (data) => api.post('/admin/email/test', data),
+  sendOrderEmail: (orderId) => api.post(`/admin/email/send-order/${orderId}`),
+  sendCampaign: (data) => api.post('/admin/email/campaign', data),
+  addContact: (data) => api.post('/admin/email/contacts', data),
+  deleteContact: (email) => api.delete(`/admin/email/contacts/${encodeURIComponent(email)}`),
+};
+
 export default api;

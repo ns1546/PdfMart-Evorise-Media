@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 
 const siteSettingSchema = new mongoose.Schema(
   {
@@ -355,6 +355,99 @@ const siteSettingSchema = new mongoose.Schema(
     socialInstagram: { type: String, default: 'https://www.instagram.com/evorise.solutions' },
     socialYoutube: { type: String, default: 'https://youtube.com/@evorisemarketingagency' },
     socialLinkedin: { type: String, default: 'https://evorisemedia.com' },
+
+    // Email Engine & SMTP Configuration (Admin Only — never exposed in public settings)
+    emailEnabled: { type: Boolean, default: true },
+    smtpHost: { type: String, default: 'smtp.gmail.com' },
+    smtpPort: { type: Number, default: 465 },
+    smtpSecure: { type: Boolean, default: true },
+    smtpUser: { type: String, default: '' },
+    smtpPass: { type: String, default: '' },
+    emailFromName: { type: String, default: 'PDFMart' },
+    emailReplyTo: { type: String, default: 'support@evorisemedia.com' },
+    autoEmailOnVerify: { type: Boolean, default: true },
+    autoEmailOnOrderPlaced: { type: Boolean, default: false },
+    emailTemplates: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => ({
+        orderVerified: {
+          subject: 'Your Payment is Verified! Download Your {{storeName}} Order #{{orderId}}',
+          headlinePrimary: 'Payment Verified &',
+          headlineSecondary: 'Your Files Are Ready!',
+          heroBannerUrl: '',
+          bodyText:
+            'Hi {{customerName}}, thank you for shopping with {{storeName}}! Your payment for order #{{orderId}} ({{totalPrice}}) has been verified. Use the secure buttons below to download your digital products or open your permanent Order Portal anytime.',
+          highlightTitle: 'YOUR ORDER',
+          highlightSubtitle: 'Instant Access',
+          ctaText: 'OPEN MY ORDER PORTAL',
+          ctaUrl: '{{portalUrl}}',
+          footerNote: 'Thank you for choosing {{storeName}} — A Concern of EvoRise Media.',
+          outerBg: '#213049',
+          headerBg: '#1c283d',
+          bodyBg: '#f4ece7',
+          primaryColor: '#FF564E',
+          accentColor: '#008c7c',
+          highlightBg: '#F4C456',
+        },
+        orderPlaced: {
+          subject: 'Order Received #{{orderId}} — {{storeName}}',
+          headlinePrimary: 'Thank You For',
+          headlineSecondary: 'Your Order!',
+          heroBannerUrl: '',
+          bodyText:
+            'Hi {{customerName}}, we received your order #{{orderId}} for {{totalPrice}}. Our team is verifying your payment ({{paymentMethod}}). As soon as it is confirmed, your downloads unlock automatically in your Order Portal and we will send your instant delivery email.',
+          highlightTitle: 'ORDER RECEIVED',
+          highlightSubtitle: 'Verification Pending',
+          ctaText: 'TRACK MY ORDER',
+          ctaUrl: '{{portalUrl}}',
+          footerNote: 'Questions? Reply to this email or contact {{storeName}} support.',
+          outerBg: '#213049',
+          headerBg: '#1c283d',
+          bodyBg: '#f4ece7',
+          primaryColor: '#FF564E',
+          accentColor: '#008c7c',
+          highlightBg: '#F4C456',
+        },
+        newProduct: {
+          subject: 'New Release: {{productName}} is now live on {{storeName}}!',
+          headlinePrimary: 'Fresh Drop on',
+          headlineSecondary: '{{storeName}}!',
+          heroBannerUrl: '',
+          bodyText:
+            'Hi {{customerName}}, we just added a brand-new release to our library! Check out {{productName}} today and grab it with instant access right after checkout.',
+          highlightTitle: 'NEW RELEASE',
+          highlightSubtitle: 'SPECIAL LAUNCH',
+          ctaText: 'VIEW & GET IT NOW',
+          ctaUrl: '{{productUrl}}',
+          footerNote: 'You are receiving this email because you ordered from or subscribed to {{storeName}}.',
+          outerBg: '#213049',
+          headerBg: '#1c283d',
+          bodyBg: '#f4ece7',
+          primaryColor: '#FF564E',
+          accentColor: '#008c7c',
+          highlightBg: '#F4C456',
+        },
+        customPromo: {
+          subject: 'Special Offer Inside — Save Big at {{storeName}}!',
+          headlinePrimary: 'Exclusive Offer',
+          headlineSecondary: 'Just For You!',
+          heroBannerUrl: '',
+          bodyText:
+            'Hi {{customerName}}, enjoy a limited-time offer across our best-selling PDF guides, eBooks, and resources at {{storeName}}. Use the code below during checkout before it expires!',
+          highlightTitle: 'LIMITED OFFER',
+          highlightSubtitle: 'Use Code: {{couponCode}}',
+          ctaText: 'SHOP OFFER NOW',
+          ctaUrl: 'https://pdfmart.evorisemedia.com/explore',
+          footerNote: 'You are receiving this email because you ordered from or subscribed to {{storeName}}.',
+          outerBg: '#213049',
+          headerBg: '#1c283d',
+          bodyBg: '#f4ece7',
+          primaryColor: '#FF564E',
+          accentColor: '#008c7c',
+          highlightBg: '#F4C456',
+        },
+      }),
+    },
   },
   { timestamps: true }
 );

@@ -22,6 +22,8 @@ import contactRoutes from './routes/contactRoutes.js';
 import couponRoutes from './routes/couponRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import pageRoutes from './routes/pageRoutes.js';
+import emailRoutes from './routes/emailRoutes.js';
+import { publicUnsubscribe } from './controllers/emailController.js';
 
 // Load environment variables
 dotenv.config();
@@ -98,6 +100,8 @@ app.use('/api/banners', bannerRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/admin/email', emailRoutes);
+app.get('/api/email/unsubscribe', publicUnsubscribe);
 app.use('/api/pages', pageRoutes);
 
 // Health check

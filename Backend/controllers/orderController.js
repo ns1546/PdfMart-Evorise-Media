@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { saveCustomerEmail, sendOrderPlacedEmail } from '../services/emailService.js';
 import Order from '../models/Order.js';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
@@ -224,6 +225,17 @@ export const createOrder = async (req, res) => {
         await userCartDoc.save();
       }
     }
+
+    // Automatically save customer email into permanent email directory
+    const orderEmail = isGuest ? (order.guestEmail || '') : (req.user?.email || '');
+    if (orderEmail) {
+      saveCustomerEmail({
+        email: orderEmail,
+        name: shippingAddress?.fullName || req.user?.name || '',
+        source: isGuest ? 'guest_order' : 'user_order',
+      }).catch(() => {});
+    }
+    sendOrderPlacedEmail(order).catch(() => {});
 
     res.status(201).json({
       success: true,

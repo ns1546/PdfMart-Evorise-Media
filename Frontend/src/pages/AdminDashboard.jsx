@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   adminAPI,
@@ -11,6 +11,7 @@ import {
   analyticsAPI,
   pagesAPI,
   authAPI,
+  emailAPI,
 } from "../services/api";
 import { updatePassword } from "firebase/auth";
 import { auth } from "../config/firebase";
@@ -24,6 +25,7 @@ import AdminFunnelPanel from "../components/AdminFunnelPanel";
 import AdminCouponsPanel from "../components/AdminCouponsPanel";
 import AdminPagesPanel from "../components/AdminPagesPanel";
 import AdminPaymentPanel from "../components/AdminPaymentPanel";
+import AdminEmailPanel from "../components/AdminEmailPanel";
 import CustomerProfileModal from "../components/CustomerProfileModal";
 import { SearchSortBar, PaginationBar } from "../components/TableControls";
 import { toast } from "react-toastify";
@@ -55,6 +57,7 @@ import {
   Shield,
   Activity,
   Megaphone,
+  Mail,
 } from "lucide-react";
 
 export default function AdminDashboard() {
@@ -510,11 +513,20 @@ export default function AdminDashboard() {
 
   const handleVerifyManualPayment = async (orderId, action) => {
     try {
-      await adminAPI.verifyManualPayment(orderId, action);
-      toast.success(action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected");
+      const res = await adminAPI.verifyManualPayment(orderId, action);
+      toast.success(res.data?.message || (action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected"));
       fetchData();
     } catch {
       toast.error("Failed to verify transaction");
+    }
+  };
+
+  const handleSendOrderEmail = async (orderId) => {
+    try {
+      const res = await emailAPI.sendOrderEmail(orderId);
+      toast.success(res.data?.message || "PDF delivery email sent!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to send email");
     }
   };
 
@@ -928,6 +940,7 @@ export default function AdminDashboard() {
             { id: "cms", label: "Site Content & Text (CMS)", icon: FileText },
             { id: "pages", label: "Pages Builder", icon: Plus },
             { id: "payments", label: "Payment Gateways", icon: CreditCard },
+            { id: "email", label: "Email Engine & Campaigns", icon: Mail },
             { id: "settings", label: "Settings & Ads Tracking", icon: SettingsIcon },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -1573,6 +1586,14 @@ export default function AdminDashboard() {
                               ) : null;
                             })()}
                             <button
+                              type="button"
+                              onClick={() => handleSendOrderEmail(ord._id)}
+                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
+                              title="Send branded PDF delivery email to customer"
+                            >
+                              Mail PDF
+                            </button>
+                            <button
                               onClick={() => setSelectedOrder(ord)}
                               className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-semibold flex items-center gap-1"
                             >
@@ -2071,6 +2092,9 @@ export default function AdminDashboard() {
               onSave={handleSettingsSubmit}
             />
           )}
+
+          {/* ================= EMAIL ENGINE & CAMPAIGNS TAB ================= */}
+          {!loading && activeTab === "email" && <AdminEmailPanel />}
 
           {/* ================= 8. SITE CONTENT & TEXT (CMS) TAB ================= */}
           {!loading && activeTab === "cms" && (
