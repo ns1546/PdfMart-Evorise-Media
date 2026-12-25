@@ -6,7 +6,7 @@ import { useSettings } from "../context/SettingsContext";
 import { useLanguage } from "../context/LanguageContext";
 import { SearchSortBar } from "../components/TableControls";
 import { toast } from "react-toastify";
-import { Package, Download, FileText, ExternalLink } from "lucide-react";
+import { Package, Download, FileText, ExternalLink, MessageCircle } from "lucide-react";
 import { formatPrice } from "../utils/currency";
 import { isOrderPdfUnlocked, getPdfViewUrl, triggerPdfDownload, downloadAllPdfs } from "../utils/pdfDownload";
 
@@ -292,6 +292,33 @@ export default function MyOrders() {
                   <p className="text-sm text-gray-500">Total</p>
                   <p className="font-bold text-lg text-red-500">{formatPrice(order.totalPrice)}</p>
                 </div>
+                {settings?.enableWhatsappDelivery !== false && (
+                  <div className="mt-3 md:mt-0">
+                    {(() => {
+                      const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";
+                      const productNames = (order.items || []).map((i) => i.name).join(", ");
+                      const msg = encodeURIComponent(
+                        `Hello! I placed order #${order._id.slice(-8).toUpperCase()} (${productNames}) for ${formatPrice(order.totalPrice)}.${
+                          order.manualPayment?.senderNumber
+                            ? ` Paid from ${order.manualPayment.senderNumber}.`
+                            : ""
+                        } Please share my PDF/product.`
+                      );
+                      const waLink = rawWa.includes("?") ? `${rawWa}&text=${msg}` : `${rawWa}?text=${msg}`;
+                      return (
+                        <a
+                          href={waLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold transition shadow-xs"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          {settings?.whatsappDeliveryLabel || "Get PDF via WhatsApp"}
+                        </a>
+                      );
+                    })()}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3">

@@ -182,6 +182,25 @@ export default function AdminCmsPanel({ settings, setSettings, onSave }) {
               <strong>When Disabled:</strong> Customers must sign in or register before accessing Checkout or placing an order.
             </p>
           </div>
+
+          {/* Manual WhatsApp Product Delivery Option */}
+          <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-3 items-center bg-green-50/70 border border-green-200 rounded-lg p-3">
+            <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-green-900 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.enableWhatsappDelivery !== false}
+                onChange={(e) => updateField("enableWhatsappDelivery", e.target.checked)}
+                className="w-4 h-4 accent-green-600"
+              />
+              Enable Manual WhatsApp Product Delivery Button (Portal + Admin Orders)
+            </label>
+            <TextField
+              label="Customer Portal WhatsApp Button Label"
+              value={settings.whatsappDeliveryLabel || "Get PDF via WhatsApp"}
+              onChange={(v) => updateField("whatsappDeliveryLabel", v)}
+              placeholder="Get PDF via WhatsApp"
+            />
+          </div>
         </div>
 
         {/* Language & Store Mode Controls */}

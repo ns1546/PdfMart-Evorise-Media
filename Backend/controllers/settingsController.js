@@ -34,6 +34,8 @@ const PUBLIC_CMS_FIELDS = [
   'enableCard',
   'enableReviews',
   'enableGuestCheckout',
+  'enableWhatsappDelivery',
+  'whatsappDeliveryLabel',
   'defaultLanguage',
   'storeMode',
   'bkashNumber',

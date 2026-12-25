@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
@@ -19,7 +19,23 @@ const GUEST_CHECKOUT_KEY = "pdfmart_guest_checkout";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { cart, fetchCart, clearCart } = useCart();
+  const buyNowItem = location.state?.buyNowItem;
+  const effectiveItems =
+    cart.items && cart.items.length > 0
+      ? cart.items
+      : buyNowItem
+      ? [{ _id: `buynow_${buyNowItem.product?._id}`, product: buyNowItem.product, quantity: buyNowItem.quantity || 1 }]
+      : [];
+  const effectiveTotal =
+    cart.items && cart.items.length > 0
+      ? cart.total
+      : effectiveItems.reduce((sum, i) => {
+          const p = i.product || {};
+          const price = p.discount ? p.price * (1 - p.discount / 100) : p.price || 0;
+          return sum + price * (i.quantity || 1);
+        }, 0);
   const { user, isAuthenticated, checkAuth } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
@@ -50,7 +66,7 @@ const CheckoutPage = () => {
   const [senderNumber, setSenderNumber] = useState("");
   const [transactionId, setTransactionId] = useState("");
 
-  const cartSummary = (cart.items || []).map((i) => ({
+  const cartSummary = effectiveItems.map((i) => ({
     name: i.product?.name || "Item",
     price: i.product?.price || 0,
     quantity: i.quantity || 1,
@@ -63,18 +79,18 @@ const CheckoutPage = () => {
       return;
     }
 
-    if (cart.items.length === 0) {
+    if (effectiveItems.length === 0) {
       navigate("/cart");
       return;
     }
 
-    trackInitiateCheckout(cart);
+    trackInitiateCheckout({ items: effectiveItems, total: effectiveTotal });
     trackFunnelStep("checkout_started", {
       customerName: user?.name || "",
       customerEmail: user?.email || "",
       customerPhone: user?.phone || user?.savedCheckout?.phone || "",
-      cartValue: cart.total || 0,
-      cartItemsCount: cart.items.length,
+      cartValue: effectiveTotal || 0,
+      cartItemsCount: effectiveItems.length,
       cartItemsSummary: cartSummary,
     });
 
@@ -160,13 +176,13 @@ const CheckoutPage = () => {
   };
 
   const isDigitalOnly =
-    cart.items.length > 0 &&
-    cart.items.every((item) => item.product?.productType === "digital");
+    effectiveItems.length > 0 &&
+    effectiveItems.every((item) => item.product?.productType === "digital");
 
   const discountAmount = appliedCoupon?.discountAmount
-    ? Math.min(cart.total, Number(appliedCoupon.discountAmount))
+    ? Math.min(effectiveTotal, Number(appliedCoupon.discountAmount))
     : 0;
-  const discountedSubtotal = Math.max(0, cart.total - discountAmount);
+  const discountedSubtotal = Math.max(0, effectiveTotal - discountAmount);
   const freeThreshold = settings?.freeShippingThreshold ?? 1400;
   const standardFee = settings?.standardShippingFee ?? 100;
   const shippingPrice = isDigitalOnly ? 0 : discountedSubtotal >= freeThreshold ? 0 : standardFee;
@@ -187,7 +203,7 @@ const CheckoutPage = () => {
       };
 
       const isManualMobile = ["bkash", "nagad"].includes(paymentMethod);
-      const orderPayloadItems = (cart.items || []).map((i) => ({
+      const orderPayloadItems = effectiveItems.map((i) => ({
         productId: i.product?._id || i.productId,
         quantity: i.quantity || 1,
       }));
@@ -411,7 +427,7 @@ const CheckoutPage = () => {
           <div>
             <h2 className="text-2xl font-bold mb-6">Order Summary</h2>
             <div className="space-y-4 bg-white p-6 rounded-xl border">
-              {cart.items.map((item) => {
+              {effectiveItems.map((item) => {
                 const product = item.product;
                 const price = product.discount
                   ? product.price * (1 - product.discount / 100)
@@ -484,7 +500,7 @@ const CheckoutPage = () => {
               <div className="space-y-2 pt-2">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Subtotal:</span>
-                  <span>{formatPrice(cart.total)}</span>
+                  <span>{formatPrice(effectiveTotal)}</span>
                 </div>
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-green-600 font-medium">

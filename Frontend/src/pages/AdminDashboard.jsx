@@ -1536,6 +1536,42 @@ export default function AdminDashboard() {
                         </td>
                         <td className="p-3 text-right">
                           <div className="flex items-center justify-end gap-2">
+                            {(() => {
+                              const rawPhone = String(
+                                ord.shippingAddress?.phone ||
+                                  ord.manualPayment?.senderNumber ||
+                                  ord.user?.phone ||
+                                  ""
+                              ).replace(/\D/g, "");
+                              const waPhone = rawPhone.startsWith("0")
+                                ? `88${rawPhone}`
+                                : rawPhone.startsWith("88")
+                                ? rawPhone
+                                : rawPhone
+                                ? `880${rawPhone}`
+                                : "";
+                              const pdfLinks = (ord.items || [])
+                                .map((i) =>
+                                  i.digitalFileUrl
+                                    ? `• ${i.name}: ${i.digitalFileUrl}`
+                                    : `• ${i.name}`
+                                )
+                                .join("\n");
+                              const waText = encodeURIComponent(
+                                `Hello ${ord.shippingAddress?.fullName || ord.user?.name || "Customer"},\nThank you for your order #${ord._id.slice(-8).toUpperCase()} on PDFMart!\n\nYour Product(s):\n${pdfLinks}\n\nYou can also download anytime from your portal: https://pdfmart.evorisemedia.com/orders`
+                              );
+                              return waPhone ? (
+                                <a
+                                  href={`https://wa.me/${waPhone}?text=${waText}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-semibold flex items-center gap-1"
+                                  title="Send Product / PDF directly to Customer on WhatsApp"
+                                >
+                                  WhatsApp
+                                </a>
+                              ) : null;
+                            })()}
                             <button
                               onClick={() => setSelectedOrder(ord)}
                               className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-semibold flex items-center gap-1"

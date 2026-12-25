@@ -2,8 +2,11 @@ import { useEffect, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { trackFunnelStep } from "../services/funnelTracker";
 
-// Eager load Home for instant first paint; lazy-load secondary & heavy admin routes
+// Eager load Home, Cart, Checkout, and MyOrders for instant 0ms navigation
 import Home from "../pages/Home";
+import Cart from "../pages/Cart";
+import CheckoutPage from "../pages/CheckoutPage";
+import MyOrders from "../pages/MyOrders";
 const About = lazy(() => import("../pages/About"));
 const Contact = lazy(() => import("../pages/Contact"));
 const Signup = lazy(() => import("../pages/Signup"));
@@ -14,13 +17,10 @@ const CmsInfoPage = lazy(() => import("../pages/CmsInfoPage"));
 const CustomPageView = lazy(() => import("../pages/CustomPageView"));
 const MobileAppComingSoon = lazy(() => import("../pages/MobileAppComingSoon"));
 const Wishlist = lazy(() => import("../pages/Wishlist"));
-const Cart = lazy(() => import("../pages/Cart"));
 const Product = lazy(() => import("../pages/Product"));
 const ProductDetailPage = lazy(() => import("../pages/ProductDetailPage"));
 const Explore = lazy(() => import("../pages/Explore"));
 const AdminDashboard = lazy(() => import("../pages/AdminDashboard"));
-const MyOrders = lazy(() => import("../pages/MyOrders"));
-const CheckoutPage = lazy(() => import("../pages/CheckoutPage"));
 
 import DiscountBar from "../components/DiscountBar";
 import ScrollToTop from "../components/ScrollToTop";

@@ -41,6 +41,8 @@ const siteSettingSchema = new mongoose.Schema(
     enableCard: { type: Boolean, default: false },
     enableReviews: { type: Boolean, default: true },
     enableGuestCheckout: { type: Boolean, default: true },
+    enableWhatsappDelivery: { type: Boolean, default: true },
+    whatsappDeliveryLabel: { type: String, default: 'Get PDF via WhatsApp' },
     defaultLanguage: { type: String, enum: ['en', 'bn'], default: 'en' },
     storeMode: { type: String, enum: ['digital', 'physical', 'hybrid'], default: 'digital' },
     bkashNumber: { type: String, default: '01841411474' },

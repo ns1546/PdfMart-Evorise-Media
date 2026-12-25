@@ -77,7 +77,7 @@ const CartPage = () => {
   };
 
   const handleProceedToCheckout = () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && settings?.enableGuestCheckout === false) {
       toast.info("Please sign in or create an account to complete checkout");
       navigate("/login?redirect=/checkout");
       return;

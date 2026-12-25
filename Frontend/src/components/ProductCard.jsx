@@ -39,12 +39,14 @@ function ProductCard({ product, variant = "default" }) {
     trackAddToCart(product, 1);
   };
 
-  const handleBuyNow = (e) => {
+  const handleBuyNow = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart(product._id || product.id, 1, product);
+    await addToCart(product._id || product.id, 1, product);
     trackAddToCart(product, 1);
-    navigate("/checkout");
+    navigate("/checkout", {
+      state: { buyNowItem: { product, quantity: 1 } },
+    });
   };
 
   const handleWishlistToggle = (e) => {

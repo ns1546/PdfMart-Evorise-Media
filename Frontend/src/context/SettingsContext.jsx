@@ -26,6 +26,8 @@ const DEFAULT_SETTINGS = {
   enableCard: false,
   enableReviews: true,
   enableGuestCheckout: true,
+  enableWhatsappDelivery: true,
+  whatsappDeliveryLabel: 'Get PDF via WhatsApp',
   defaultLanguage: 'en',
   storeMode: 'digital',
   bkashNumber: '01841411474',
