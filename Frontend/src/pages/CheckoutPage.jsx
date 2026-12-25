@@ -12,6 +12,7 @@ import { trackInitiateCheckout, trackPurchase } from "../services/analytics";
 import { trackFunnelStep } from "../services/funnelTracker";
 import { syncOrderToFirestore } from "../services/firestoreService";
 import { FileText, BookmarkCheck, Tag } from "lucide-react";
+import DepotOrderButton from "../components/DepotOrderButton";
 
 const APPLIED_COUPON_KEY = "ecom_applied_coupon";
 const GUEST_ORDERS_KEY = "pdfmart_guest_orders";
@@ -42,6 +43,8 @@ const CheckoutPage = () => {
   const [loading, setLoading] = useState(false);
   const [saveDetails, setSaveDetails] = useState(true);
   const shippingTrackedRef = useRef(false);
+  const formRef = useRef(null);
+  const orderSuccessRef = useRef(false);
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(() => {
@@ -73,6 +76,7 @@ const CheckoutPage = () => {
   }));
 
   useEffect(() => {
+    if (orderSuccessRef.current) return;
     if (!isAuthenticated && settings?.enableGuestCheckout === false) {
       navigate("/login?redirect=/checkout");
       toast.info("Please sign in to complete your order");
@@ -188,10 +192,8 @@ const CheckoutPage = () => {
   const shippingPrice = isDigitalOnly ? 0 : discountedSubtotal >= freeThreshold ? 0 : standardFee;
   const totalPrice = discountedSubtotal + shippingPrice;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submitOrderCore = async () => {
     setLoading(true);
-
     try {
       const shippingAddress = {
         fullName: formData.fullName,
@@ -260,11 +262,12 @@ const CheckoutPage = () => {
               createdOrder.guestAccessToken || ""
             );
             if (gwRes.data?.gatewayUrl) {
-              sessionStorage.removeItem(APPLIED_COUPON_KEY);
+              orderSuccessRef.current = true;
+      sessionStorage.removeItem(APPLIED_COUPON_KEY);
               if (isAuthenticated) await fetchCart();
               else await clearCart();
               window.location.href = gwRes.data.gatewayUrl;
-              return;
+              return false;
             }
           } catch (gwErr) {
             toast.warning(gwErr.response?.data?.message || "Order created, please complete payment in My Downloads");
@@ -272,6 +275,7 @@ const CheckoutPage = () => {
         }
       }
 
+      orderSuccessRef.current = true;
       sessionStorage.removeItem(APPLIED_COUPON_KEY);
       toast.success("Order placed! Your downloads & order details are ready.");
       if (isAuthenticated) {
@@ -280,7 +284,7 @@ const CheckoutPage = () => {
       } else {
         await clearCart();
       }
-      navigate("/orders");
+      return true;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to place order";
       trackFunnelStep("order_failed", {
@@ -293,9 +297,16 @@ const CheckoutPage = () => {
         errorMessage: message,
       });
       toast.error(message);
+      return false;
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const ok = await submitOrderCore();
+    if (ok) navigate("/orders");
   };
 
   if (!isAuthenticated || cart.items.length === 0) {
@@ -315,7 +326,7 @@ const CheckoutPage = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           {/* Billing Details */}
           <div>
@@ -487,7 +498,8 @@ const CheckoutPage = () => {
                       type="button"
                       onClick={() => {
                         setAppliedCoupon(null);
-                        sessionStorage.removeItem(APPLIED_COUPON_KEY);
+                        orderSuccessRef.current = true;
+      sessionStorage.removeItem(APPLIED_COUPON_KEY);
                       }}
                       className="text-red-600 font-semibold"
                     >
@@ -656,13 +668,23 @@ const CheckoutPage = () => {
                 <p className="text-xs text-gray-500 pt-1">{settings.checkoutNote}</p>
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed mt-4 transition"
-              >
-                {loading ? "Placing Order..." : "Place Order"}
-              </button>
+              <div className="pt-3">
+                <DepotOrderButton
+                  label={loading ? t("placingOrder") : t("placeOrder")}
+                  doneLabel="Order Placed"
+                  brandName={(settings?.storeName || "PDFMART").toUpperCase().slice(0, 8)}
+                  onOrder={async () => {
+                    if (loading) return false;
+                    if (formRef.current && !formRef.current.reportValidity()) {
+                      return false;
+                    }
+                    return await submitOrderCore();
+                  }}
+                  onAnimationDone={() => {
+                    setTimeout(() => navigate("/orders"), 550);
+                  }}
+                />
+              </div>
             </div>
           </div>
         </div>
