@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useSettings } from "../context/SettingsContext";
-import { Mail, Lock, LogIn, ArrowRight, Shield, Sparkles } from "lucide-react";
+import { Mail, Lock, LogIn, ArrowRight, Shield, Sparkles, Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { login, loginWithGoogle } = useAuth();
   const { settings } = useSettings();
@@ -130,14 +131,24 @@ export default function Login() {
                     <Lock className="inline h-4 w-4 sm:h-5 sm:w-5 mr-2 text-primary-dark" />
                     Password
                   </label>
-                  <input
-                    type="password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full px-4 sm:px-5 py-3 sm:py-4 border-2 border-neutral rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-dark focus:border-transparent transition-all text-sm sm:text-base lg:text-lg bg-accent"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="w-full px-4 sm:px-5 pr-12 py-3 sm:py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all text-sm sm:text-base lg:text-lg bg-gray-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-500 hover:text-gray-800"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -163,7 +174,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full btn-primary flex items-center justify-center gap-3 text-lg py-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-3 text-base sm:text-lg py-3.5 sm:py-4 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
@@ -206,7 +217,7 @@ export default function Login() {
                 <div className="mt-6 text-center">
                   <Link
                     to="/signup"
-                    className="inline-flex items-center justify-center w-full btn-secondary text-lg py-4"
+                    className="inline-flex items-center justify-center w-full border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white font-bold rounded-xl transition text-base sm:text-lg py-3 sm:py-3.5"
                   >
                     Create an account
                     <ArrowRight className="ml-2 h-6 w-6" />
