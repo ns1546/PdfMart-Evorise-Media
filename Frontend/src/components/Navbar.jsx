@@ -156,6 +156,7 @@ function Navbar() {
 
           <NavLink
             to="/cart"
+            data-cart-target="true"
             className="p-2 rounded-full border border-gray-200 bg-gray-50 hover:text-red-600 relative transition-colors flex-shrink-0"
             aria-label="Cart"
           >
@@ -290,7 +291,11 @@ function Navbar() {
               </span>
             )}
           </NavLink>
-          <NavLink to="/cart" className="hover:text-red-600 relative transition-colors flex-shrink-0">
+          <NavLink
+            to="/cart"
+            data-cart-target="true"
+            className="hover:text-red-600 relative transition-colors flex-shrink-0"
+          >
             <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
             {getCartItemCount() > 0 && (
               <span className="absolute -top-1.5 -right-1.5 sm:-top-2 sm:-right-2 text-[10px] sm:text-xs bg-red-600 text-white px-1 sm:px-1.5 rounded-full min-w-[16px] sm:min-w-[20px] text-center">

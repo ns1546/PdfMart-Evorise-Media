@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { FaHeart, FaRegEye, FaStar, FaTrash, FaShoppingCart } from "react-icons/fa";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
@@ -7,8 +8,10 @@ import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { trackAddToCart } from "../services/analytics";
+import { flyToCart } from "../utils/flyToCart";
 
 function ProductCard({ product, variant = "default" }) {
+  const cardRef = useRef(null);
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { settings } = useSettings();
@@ -35,6 +38,7 @@ function ProductCard({ product, variant = "default" }) {
   const handleAddToCart = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    flyToCart(cardRef.current);
     addToCart(product._id || product.id, 1, product);
     trackAddToCart(product, 1);
   };
@@ -73,6 +77,7 @@ function ProductCard({ product, variant = "default" }) {
 
   return (
     <div
+      ref={cardRef}
       className="relative bg-white rounded-xl border border-gray-200 flex flex-col h-full transition-shadow hover:shadow-lg cursor-pointer w-full max-w-[280px] mx-auto overflow-hidden"
     >
       {/* Discount badge */}

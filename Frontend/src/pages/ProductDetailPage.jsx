@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { productAPI, adminAPI } from "../services/api";
 import ProductCard from "../components/ProductCard";
@@ -10,6 +10,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/currency";
 import { resolveImageUrl } from "../utils/imageUrl";
+import { flyToCart } from "../utils/flyToCart";
 import { trackViewContent, trackAddToCart } from "../services/analytics";
 import { trackFunnelStep } from "../services/funnelTracker";
 import { FileText, Zap, Star, CheckCircle2, Trash2 } from "lucide-react";
@@ -26,6 +27,7 @@ export default function ProductDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const imgRef = useRef(null);
 
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
@@ -68,6 +70,7 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = async () => {
+    flyToCart(imgRef.current);
     await addToCart(product._id, quantity, product);
     trackAddToCart(product, quantity);
   };
@@ -151,6 +154,7 @@ export default function ProductDetailPage() {
         {/* Left: Interactive Image Gallery */}
         <div>
           <img
+            ref={imgRef}
             src={mainImg}
             alt={product.name}
             className="w-full rounded-xl border bg-white object-contain h-72 sm:h-96 p-4"
