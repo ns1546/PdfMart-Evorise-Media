@@ -15,17 +15,17 @@ const LOCAL_LOGO_PATH = path.resolve(__dirname, '../assets/pdfmart-logo.png');
 
 export const DEFAULT_EMAIL_TEMPLATES = {
   orderVerified: {
-    subject: '{{storeName}} Order #{{orderId}} Confirmed — Your Download is Ready',
-    headlinePrimary: 'Order Confirmed &',
+    subject: '{{storeName}} Order #{{orderId}} Receipt and Download Access',
+    headlinePrimary: 'Order Confirmed',
     headlineSecondary: 'Ready to Download',
     heroBannerUrl: '',
     bodyText:
-      'Hi {{customerName}}, your payment for order #{{orderId}} ({{totalPrice}}) has been verified. Use the buttons below to download your digital files directly or open your permanent Order Portal anytime.',
-    highlightTitle: 'YOUR ORDER',
-    highlightSubtitle: 'Verified & Unlocked',
-    ctaText: 'Open My Order Portal',
+      'Hi {{customerName}}, thank you for your order #{{orderId}} ({{totalPrice}}) on {{storeName}}. Your payment has been verified and your digital files are ready below or anytime in your Order Portal.',
+    highlightTitle: 'Order Summary',
+    highlightSubtitle: 'Payment Verified',
+    ctaText: 'Open Order Portal',
     ctaUrl: '{{portalUrl}}',
-    footerNote: '{{storeName}} — A Concern of EvoRise Media.',
+    footerNote: '{{storeName}} Order Receipt • Need help? Reply directly to this email.',
     outerBg: '#1e293b',
     headerBg: '#0f172a',
     bodyBg: '#f8f5f2',
@@ -35,16 +35,16 @@ export const DEFAULT_EMAIL_TEMPLATES = {
   },
   orderPlaced: {
     subject: '{{storeName}} Order #{{orderId}} Received',
-    headlinePrimary: 'Thank You For',
-    headlineSecondary: 'Your Order',
+    headlinePrimary: 'Order Received',
+    headlineSecondary: 'Verification in Progress',
     heroBannerUrl: '',
     bodyText:
       'Hi {{customerName}}, we received your order #{{orderId}} for {{totalPrice}}. Once your {{paymentMethod}} payment is confirmed, your downloads unlock automatically in your Order Portal and we will email your receipt.',
-    highlightTitle: 'ORDER SUMMARY',
+    highlightTitle: 'Order Summary',
     highlightSubtitle: 'Pending Verification',
-    ctaText: 'Track My Order',
+    ctaText: 'View Order Status',
     ctaUrl: '{{portalUrl}}',
-    footerNote: '{{storeName}} — A Concern of EvoRise Media.',
+    footerNote: '{{storeName}} Order Notification • Reply directly to this email for support.',
     outerBg: '#1e293b',
     headerBg: '#0f172a',
     bodyBg: '#f8f5f2',
@@ -184,8 +184,13 @@ export function resolveSmtpConfig(settings) {
   const rawPass = (settings?.smtpPass || process.env.SMTP_PASS || '').trim();
   const pass = rawPass.replace(/\s+/g, '');
   const fromName = (settings?.emailFromName || settings?.storeName || 'PDFMart').trim();
-  // Keep Reply-To aligned with the authenticated Gmail sender by default to avoid Gmail Spam mismatch flags
-  const replyTo = (settings?.emailReplyTo || user || settings?.storeEmail || '').trim();
+  // Prevent Gmail Spam/Phishing Reply-To mismatch when sending from a @gmail.com account
+  let replyTo = (settings?.emailReplyTo || user || settings?.storeEmail || '').trim();
+  const senderDomain = user.split('@')[1]?.toLowerCase() || '';
+  const replyDomain = replyTo.split('@')[1]?.toLowerCase() || '';
+  if (senderDomain === 'gmail.com' && replyDomain && replyDomain !== 'gmail.com') {
+    replyTo = user;
+  }
   const webhookUrl = (settings?.emailWebhookUrl || process.env.EMAIL_WEBHOOK_URL || '').trim();
   const webhookSecret = (settings?.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET || '').trim();
   const brevoApiKey = (settings?.brevoApiKey || process.env.BREVO_API_KEY || '').trim();
@@ -493,23 +498,82 @@ export function renderBrandedEmailHtml({
       </tr>`;
   }
 
-  // Crisp text-based social pills (zero broken remote icon images!)
-  const socialLinks = [
-    settings?.socialFacebook ? ['Facebook', settings.socialFacebook] : null,
-    settings?.socialInstagram ? ['Instagram', settings.socialInstagram] : null,
-    settings?.socialYoutube ? ['YouTube', settings.socialYoutube] : null,
-    settings?.socialTwitter ? ['Website', settings.socialTwitter] : null,
-  ]
-    .filter(Boolean)
-    .map(
-      ([label, href]) =>
-        `<a href="${escapeHtml(
-          href
-        )}" target="_blank" style="display:inline-block;color:#e2e8f0;background:rgba(255,255,255,0.12);text-decoration:none;font-size:11px;font-weight:bold;padding:6px 12px;border-radius:20px;margin:3px;">${label}</a>`
-    )
-    .join('');
+  const socialLinks = isTransactional
+    ? ''
+    : [
+        settings?.socialFacebook ? ['Facebook', settings.socialFacebook] : null,
+        settings?.socialInstagram ? ['Instagram', settings.socialInstagram] : null,
+        settings?.socialYoutube ? ['YouTube', settings.socialYoutube] : null,
+        settings?.socialTwitter ? ['Website', settings.socialTwitter] : null,
+      ]
+        .filter(Boolean)
+        .map(
+          ([label, href]) =>
+            `<a href="${escapeHtml(
+              href
+            )}" target="_blank" style="display:inline-block;color:#e2e8f0;background:rgba(255,255,255,0.12);text-decoration:none;font-size:11px;font-weight:bold;padding:6px 12px;border-radius:20px;margin:3px;">${label}</a>`
+        )
+        .join('');
 
-  const html = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+  // Transactional receipts use a clean neutral white receipt layout (reduces Gmail Spam/Promotions flags vs dark + gold flyer banners)
+  const effectiveOuterBg = isTransactional ? '#f1f5f9' : outerBg;
+  const effectiveHeaderBg = isTransactional ? '#ffffff' : headerBg;
+  const effectiveBodyBg = isTransactional ? '#ffffff' : bodyBg;
+  const effectiveHighlightBg = isTransactional ? '#f8fafc' : highlightBg;
+
+  const html = isTransactional
+    ? `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:${effectiveOuterBg};font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+  <table width="100%" cellspacing="0" cellpadding="0" role="none" style="border-collapse:collapse;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:${effectiveBodyBg};border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;border-collapse:collapse;" role="none">
+          <tr>
+            <td align="left" style="padding:18px 24px;border-bottom:1px solid #e2e8f0;background:${effectiveHeaderBg};">
+              <a href="${escapeHtml(baseUrl)}" target="_blank" style="text-decoration:none;color:#0f172a;">
+                ${
+                  logoSrc
+                    ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(storeName)}" height="32" style="display:inline-block;height:32px;width:auto;border:0;vertical-align:middle;" />`
+                    : `<span style="font-size:18px;font-weight:800;color:#0f172a;">${escapeHtml(storeName)}</span>`
+                }
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 24px 12px;background:${effectiveBodyBg};">
+              <h1 style="margin:0;font-size:22px;font-weight:700;color:#0f172a;">${headlinePrimary} — ${headlineSecondary}</h1>
+              <p style="margin:12px 0 0;font-size:14px;line-height:22px;color:#334155;">${bodyText}</p>
+            </td>
+          </tr>
+          ${orderItemsBlock.replace(new RegExp(escapeHtml(highlightBg), 'g'), effectiveHighlightBg)}
+          <tr>
+            <td style="padding:16px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;font-size:12px;color:#64748b;line-height:18px;">
+              <div>${footerNote}</div>
+              ${
+                settings?.storePhone
+                  ? `<div style="margin-top:4px;">Support Phone / WhatsApp: ${escapeHtml(settings.storePhone)}</div>`
+                  : ''
+              }
+              <div style="margin-top:6px;">
+                <a href="${escapeHtml(baseUrl)}" target="_blank" style="color:#0f172a;text-decoration:underline;">Visit ${escapeHtml(storeName)}</a>
+                &nbsp;•&nbsp;
+                <a href="${escapeHtml(privacyUrl)}" target="_blank" style="color:#64748b;text-decoration:underline;">Privacy Policy</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+    : `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html dir="ltr" xmlns="http://www.w3.org/1999/xhtml" lang="en">
 <head>
   <meta charset="UTF-8" />
