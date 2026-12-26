@@ -6,8 +6,10 @@ import Cart from '../models/Cart.js';
 import Wishlist from '../models/Wishlist.js';
 import FunnelEvent from '../models/FunnelEvent.js';
 import ContactMessage from '../models/ContactMessage.js';
+import EmailLog from '../models/EmailLog.js';
+import SiteSetting from '../models/SiteSetting.js';
 import upload from '../middleware/upload.js';
-import { sendOrderVerifiedEmail } from '../services/emailService.js';
+import { sendOrderVerifiedEmail, getActiveEmailTransport } from '../services/emailService.js';
 
 // @desc    Get dashboard statistics
 // @route   GET /api/admin/dashboard
@@ -18,7 +20,7 @@ export const getDashboardStats = async (req, res) => {
     const totalProducts = await Product.countDocuments();
     const totalOrders = await Order.countDocuments();
     const pendingOrdersCount = await Order.countDocuments({
-      orderStatus: { $nin: ['cancelled', 'delivered'] },
+      status: { $nin: ['cancelled', 'delivered'] },
       $or: [
         { isPaid: false },
         { 'manualPayment.verificationStatus': 'pending' },
@@ -29,10 +31,34 @@ export const getDashboardStats = async (req, res) => {
       { $group: { _id: null, total: { $sum: '$totalPrice' } } },
     ]);
 
-    const recentOrders = await Order.find()
-      .populate('user', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(5);
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const [recentOrders, settings, dummyPdfProducts, recentEmailFailures, latestEmailLog] = await Promise.all([
+      Order.find()
+        .populate('user', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(5),
+      SiteSetting.findOne().lean(),
+      Product.countDocuments({
+        isActive: true,
+        productType: 'digital',
+        $or: [
+          { digitalFileUrl: { $exists: false } },
+          { digitalFileUrl: '' },
+          { digitalFileUrl: /dummy\.pdf/i },
+        ],
+      }),
+      EmailLog.countDocuments({ status: 'failed', createdAt: { $gte: since24h } }),
+      EmailLog.findOne().sort({ createdAt: -1 }).lean(),
+    ]);
+
+    const activeEmailTransport = getActiveEmailTransport(settings || {});
+    const systemAlerts = {
+      dummyPdfProducts,
+      recentEmailFailures,
+      lastEmailFailed: latestEmailLog?.status === 'failed',
+      lastEmailError: latestEmailLog?.status === 'failed' ? latestEmailLog.error : '',
+      activeEmailTransport,
+    };
 
     res.json({
       success: true,
@@ -43,6 +69,7 @@ export const getDashboardStats = async (req, res) => {
         pendingOrdersCount,
         totalRevenue: totalRevenue[0]?.total || 0,
       },
+      systemAlerts,
       recentOrders,
     });
   } catch (error) {
@@ -605,9 +632,32 @@ export const getAllOrders = async (req, res) => {
         .populate('items.product', 'name images productType')
         .sort({ [sortField]: sortOrder })
         .skip(skip)
-        .limit(limit),
+        .limit(limit)
+        .lean(),
       Order.countDocuments(query),
     ]);
+
+    // Attach latest EmailLog status per order so failed email deliveries are never hidden
+    const orderIds = orders.map((o) => o._id);
+    if (orderIds.length > 0) {
+      const logs = await EmailLog.find({ orderId: { $in: orderIds } })
+        .sort({ createdAt: -1 })
+        .select('orderId status error createdAt')
+        .lean();
+      const latestByOrder = new Map();
+      for (const lg of logs) {
+        const key = String(lg.orderId);
+        if (!latestByOrder.has(key)) latestByOrder.set(key, lg);
+      }
+      for (const o of orders) {
+        const lg = latestByOrder.get(String(o._id));
+        if (lg) {
+          o.lastEmailStatus = lg.status;
+          o.lastEmailError = lg.error || '';
+          o.lastEmailAt = lg.createdAt;
+        }
+      }
+    }
 
     res.json({
       success: true,
@@ -670,15 +720,27 @@ export const updateOrderStatus = async (req, res) => {
     await order.populate('user', 'name email');
     await order.populate('items.product', 'name images');
 
+    let emailStatus = null;
+    let emailError = '';
     if (order.isPaid || order.status === 'delivered') {
-      sendOrderVerifiedEmail(order).catch((e) =>
-        console.warn('Auto delivery email failed:', e.message)
-      );
+      try {
+        const er = await sendOrderVerifiedEmail(order);
+        emailStatus = er?.skipped ? 'skipped' : 'sent';
+      } catch (e) {
+        console.warn('Auto delivery email failed:', e.message);
+        emailStatus = 'failed';
+        emailError = e.message || 'Email send failed';
+      }
     }
 
     res.json({
       success: true,
-      message: 'Order updated successfully',
+      message:
+        emailStatus === 'failed'
+          ? `Order updated, but email failed: ${emailError}`
+          : 'Order updated successfully',
+      emailStatus,
+      emailError,
       order,
     });
   } catch (error) {

@@ -186,7 +186,31 @@ export function resolveSmtpConfig(settings) {
   const fromName = (settings?.emailFromName || settings?.storeName || 'PDFMart').trim();
   // Keep Reply-To aligned with the authenticated Gmail sender by default to avoid Gmail Spam mismatch flags
   const replyTo = (settings?.emailReplyTo || user || settings?.storeEmail || '').trim();
-  return { host, port, secure, user, pass, fromName, replyTo };
+  const webhookUrl = (settings?.emailWebhookUrl || process.env.EMAIL_WEBHOOK_URL || '').trim();
+  const webhookSecret = (settings?.emailWebhookSecret || process.env.EMAIL_WEBHOOK_SECRET || '').trim();
+  const brevoApiKey = (settings?.brevoApiKey || process.env.BREVO_API_KEY || '').trim();
+  const resendApiKey = (settings?.resendApiKey || process.env.RESEND_API_KEY || '').trim();
+  return {
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    fromName,
+    replyTo,
+    webhookUrl,
+    webhookSecret,
+    brevoApiKey,
+    resendApiKey,
+  };
+}
+
+export function getActiveEmailTransport(settings) {
+  const cfg = resolveSmtpConfig(settings);
+  if (cfg.webhookUrl) return 'webhook';
+  if (cfg.brevoApiKey) return 'brevo';
+  if (cfg.resendApiKey) return 'resend';
+  return 'smtp';
 }
 
 export function createTransporter(settings) {
@@ -601,8 +625,87 @@ function buildLogoAttachments(useCidLogo) {
   ];
 }
 
+async function sendViaHttpsTransport({ transport, cfg, to, recipientName, subject, html, text, settings }) {
+  const senderEmail = cfg.user || settings?.storeEmail || 'contact.pdfmart@gmail.com';
+  if (transport === 'webhook') {
+    const res = await fetch(cfg.webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: cfg.webhookSecret || undefined,
+        to,
+        recipientName,
+        fromName: cfg.fromName,
+        replyTo: cfg.replyTo || senderEmail,
+        subject,
+        html,
+        text,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const raw = await res.text();
+    let parsed = {};
+    try { parsed = JSON.parse(raw); } catch { /* HTML redirect/error */ }
+    if (!res.ok || parsed.success === false || parsed.error) {
+      throw new Error(parsed.error || parsed.message || `Apps Script webhook HTTP ${res.status}`);
+    }
+    return parsed.messageId || `webhook-${Date.now()}`;
+  }
+
+  if (transport === 'brevo') {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'api-key': cfg.brevoApiKey,
+      },
+      body: JSON.stringify({
+        sender: { name: cfg.fromName, email: senderEmail },
+        to: [{ email: to, name: recipientName || to }],
+        replyTo: { email: cfg.replyTo || senderEmail, name: cfg.fromName },
+        subject,
+        htmlContent: html,
+        textContent: text || undefined,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `Brevo API error (${res.status})`);
+    }
+    return data.messageId || `brevo-${Date.now()}`;
+  }
+
+  if (transport === 'resend') {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cfg.resendApiKey}`,
+      },
+      body: JSON.stringify({
+        from: `${cfg.fromName} <${senderEmail}>`,
+        to: [to],
+        reply_to: cfg.replyTo || senderEmail,
+        subject,
+        html,
+        text: text || undefined,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `Resend API error (${res.status})`);
+    }
+    return data.id || `resend-${Date.now()}`;
+  }
+
+  throw new Error(`Unsupported transport: ${transport}`);
+}
+
 /**
- * Send a branded email (with inline CID logo and clean headers) and log outcome in EmailLog.
+ * Send a branded email (HTTPS Relay / Brevo / Resend on Render Free Tier, or SMTP locally)
+ * and log exact outcome in EmailLog.
  */
 export async function sendBrandedEmail({
   to,
@@ -622,25 +725,43 @@ export async function sendBrandedEmail({
     throw new Error('Invalid recipient email address');
   }
 
-  try {
-    const { transporter, cfg } = createTransporter(activeSettings);
-    const attachments = [
-      ...buildLogoAttachments(includeCidLogo),
-      ...(Array.isArray(extraAttachments) ? extraAttachments : []),
-    ];
+  const transport = getActiveEmailTransport(activeSettings);
+  const cfg = resolveSmtpConfig(activeSettings);
 
-    const info = await transporter.sendMail({
-      from: `"${cfg.fromName}" <${cfg.user}>`,
-      to: normalizedTo,
-      replyTo: cfg.replyTo || cfg.user,
-      subject,
-      html,
-      text,
-      attachments,
-      headers: {
-        'X-Entity-Ref-ID': orderId ? String(orderId) : String(Date.now()),
-      },
-    });
+  try {
+    let messageId = '';
+    if (transport !== 'smtp') {
+      messageId = await sendViaHttpsTransport({
+        transport,
+        cfg,
+        to: normalizedTo,
+        recipientName,
+        subject,
+        html,
+        text,
+        settings: activeSettings,
+      });
+    } else {
+      const { transporter } = createTransporter(activeSettings);
+      const attachments = [
+        ...buildLogoAttachments(includeCidLogo),
+        ...(Array.isArray(extraAttachments) ? extraAttachments : []),
+      ];
+
+      const info = await transporter.sendMail({
+        from: `"${cfg.fromName}" <${cfg.user}>`,
+        to: normalizedTo,
+        replyTo: cfg.replyTo || cfg.user,
+        subject,
+        html,
+        text,
+        attachments,
+        headers: {
+          'X-Entity-Ref-ID': orderId ? String(orderId) : String(Date.now()),
+        },
+      });
+      messageId = info.messageId || '';
+    }
 
     await EmailLog.create({
       recipient: normalizedTo,
@@ -649,10 +770,10 @@ export async function sendBrandedEmail({
       templateKey,
       ...(orderId ? { orderId } : {}),
       status: 'sent',
-      messageId: info.messageId || '',
+      messageId,
     }).catch(() => {});
 
-    return { success: true, messageId: info.messageId };
+    return { success: true, messageId, transport };
   } catch (err) {
     await EmailLog.create({
       recipient: normalizedTo,
@@ -786,6 +907,7 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     );
     const pdfAttachments = buildOrderPdfAttachments(hydratedOrder);
 
+    const useCid = getActiveEmailTransport(settings) === 'smtp' && fs.existsSync(LOCAL_LOGO_PATH);
     const templates = getMergedTemplates(settings);
     const { subject, html, text } = renderBrandedEmailHtml({
       templateKey: 'orderVerified',
@@ -794,7 +916,7 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
       variables: { customerName: recipientName },
       order: hydratedOrder,
       recipientEmail: recipient,
-      useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+      useCidLogo: useCid,
     });
 
     const result = await sendBrandedEmail({
@@ -807,7 +929,7 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
       orderId: order._id,
       settings,
       extraAttachments: pdfAttachments,
-      includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+      includeCidLogo: useCid,
     });
 
     // Only stamp deliveryEmailSentAt AFTER SMTP confirms acceptance
@@ -851,6 +973,7 @@ export async function sendOrderPlacedEmail(order) {
   }
   if (!recipient) return { skipped: true };
 
+  const useCid = getActiveEmailTransport(settings) === 'smtp' && fs.existsSync(LOCAL_LOGO_PATH);
   const hydratedOrder = await hydrateOrderWithLatestProducts(order);
   const templates = getMergedTemplates(settings);
   const { subject, html, text } = renderBrandedEmailHtml({
@@ -860,7 +983,7 @@ export async function sendOrderPlacedEmail(order) {
     variables: { customerName: recipientName },
     order: hydratedOrder,
     recipientEmail: recipient,
-    useCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+    useCidLogo: useCid,
   });
 
   const result = await sendBrandedEmail({
@@ -872,7 +995,7 @@ export async function sendOrderPlacedEmail(order) {
     templateKey: 'orderPlaced',
     orderId: order._id,
     settings,
-    includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+    includeCidLogo: useCid,
   });
 
   order.orderPlacedEmailSentAt = new Date();
@@ -944,9 +1067,11 @@ export async function sendAdminNewOrderEmail(order) {
       .map((it, idx) => `${idx + 1}. ${it.name} x${it.quantity || 1} — ${currency} ${(Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2)}`)
       .join('\n');
 
+    const useCid = getActiveEmailTransport(settings) === 'smtp' && fs.existsSync(LOCAL_LOGO_PATH);
     const subject = `🛒 New Order #${shortId} (${totalFormatted}) — ${buyerName}`;
     const adminUrl = `${baseUrl}/admin`;
-    const logoSrc = fs.existsSync(LOCAL_LOGO_PATH) ? 'cid:pdfmart-logo' : '';
+    const publicLogoUrl = toAbsoluteUrl(settings?.storeLogoUrl || '/pdfmart-logo.png', baseUrl);
+    const logoSrc = useCid ? 'cid:pdfmart-logo' : publicLogoUrl;
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -1018,7 +1143,7 @@ export async function sendAdminNewOrderEmail(order) {
           templateKey: 'adminNewOrder',
           orderId: order._id,
           settings,
-          includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+          includeCidLogo: useCid,
         });
         results.push({ to, ...res });
       } catch (err) {

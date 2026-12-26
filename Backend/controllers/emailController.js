@@ -7,6 +7,7 @@ import {
   DEFAULT_EMAIL_TEMPLATES,
   getMergedTemplates,
   resolveSmtpConfig,
+  getActiveEmailTransport,
   renderBrandedEmailHtml,
   sendBrandedEmail,
   sendOrderVerifiedEmail,
@@ -50,6 +51,14 @@ export const getEmailOverview = async (req, res) => {
         autoEmailOnOrderPlaced: Boolean(settings.autoEmailOnOrderPlaced),
         autoEmailAdminOnOrder: settings.autoEmailAdminOnOrder !== false,
         adminNotificationEmail: settings.adminNotificationEmail || '',
+        emailWebhookUrl: smtpCfg.webhookUrl || '',
+        emailWebhookSecretConfigured: Boolean(smtpCfg.webhookSecret),
+        emailWebhookSecretMasked: smtpCfg.webhookSecret ? '••••••••' : '',
+        brevoApiKeyConfigured: Boolean(smtpCfg.brevoApiKey),
+        brevoApiKeyMasked: smtpCfg.brevoApiKey ? '••••••••••••' : '',
+        resendApiKeyConfigured: Boolean(smtpCfg.resendApiKey),
+        resendApiKeyMasked: smtpCfg.resendApiKey ? '••••••••••••' : '',
+        activeTransport: getActiveEmailTransport(settings),
       },
       templates: getMergedTemplates(settings),
       contacts,
@@ -86,6 +95,10 @@ export const updateEmailSettings = async (req, res) => {
       autoEmailOnOrderPlaced,
       autoEmailAdminOnOrder,
       adminNotificationEmail,
+      emailWebhookUrl,
+      emailWebhookSecret,
+      brevoApiKey,
+      resendApiKey,
       emailTemplates,
     } = req.body;
 
@@ -108,6 +121,21 @@ export const updateEmailSettings = async (req, res) => {
     }
     if (adminNotificationEmail !== undefined) {
       settings.adminNotificationEmail = String(adminNotificationEmail).trim();
+    }
+    if (emailWebhookUrl !== undefined) {
+      settings.emailWebhookUrl = String(emailWebhookUrl).trim();
+    }
+    if (
+      emailWebhookSecret !== undefined &&
+      !String(emailWebhookSecret).includes('••')
+    ) {
+      settings.emailWebhookSecret = String(emailWebhookSecret).trim();
+    }
+    if (brevoApiKey !== undefined && !String(brevoApiKey).includes('••')) {
+      settings.brevoApiKey = String(brevoApiKey).trim();
+    }
+    if (resendApiKey !== undefined && !String(resendApiKey).includes('••')) {
+      settings.resendApiKey = String(resendApiKey).trim();
     }
 
     if (emailTemplates && typeof emailTemplates === 'object') {
@@ -223,6 +251,7 @@ export const sendTestEmail = async (req, res) => {
           }
         : null;
 
+    const useCid = getActiveEmailTransport(settings) === 'smtp';
     const { subject, html, text } = renderBrandedEmailHtml({
       templateKey,
       template: tpl,
@@ -230,7 +259,7 @@ export const sendTestEmail = async (req, res) => {
       variables: { customerName: 'Admin Tester' },
       order: sampleOrder,
       recipientEmail: to,
-      useCidLogo: true,
+      useCidLogo: useCid,
     });
 
     const result = await sendBrandedEmail({
@@ -241,7 +270,7 @@ export const sendTestEmail = async (req, res) => {
       text,
       templateKey: `test_${templateKey}`,
       settings,
-      includeCidLogo: true,
+      includeCidLogo: useCid,
     });
 
     res.json({ success: true, message: `Test email sent to ${to}!`, messageId: result.messageId });

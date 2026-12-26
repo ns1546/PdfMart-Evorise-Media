@@ -86,6 +86,7 @@ export default function AdminDashboard() {
   const [customPages, setCustomPages] = useState([]);
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const [systemAlerts, setSystemAlerts] = useState(null);
   const [analyticsData, setAnalyticsData] = useState(null);
   const [funnelData, setFunnelData] = useState(null);
   const [digitalUploading, setDigitalUploading] = useState(false);
@@ -225,6 +226,7 @@ export default function AdminDashboard() {
       try {
         const res = await adminAPI.getDashboardStats();
         setPendingOrdersCount(res.data?.stats?.pendingOrdersCount || 0);
+        if (res.data?.systemAlerts) setSystemAlerts(res.data.systemAlerts);
       } catch {
         // ignore transient errors
       }
@@ -238,6 +240,7 @@ export default function AdminDashboard() {
     try {
       const res = await adminAPI.getDashboardStats();
       setPendingOrdersCount(res.data?.stats?.pendingOrdersCount || 0);
+      if (res.data?.systemAlerts) setSystemAlerts(res.data.systemAlerts);
     } catch {
       // ignore transient errors
     }
@@ -250,6 +253,7 @@ export default function AdminDashboard() {
         const statsRes = await adminAPI.getDashboardStats();
         setStats(statsRes.data.stats);
         setPendingOrdersCount(statsRes.data.stats?.pendingOrdersCount || 0);
+        if (statsRes.data?.systemAlerts) setSystemAlerts(statsRes.data.systemAlerts);
         setOrders(statsRes.data.recentOrders || []);
       } else if (activeTab === "products") {
         const [sortBy, sortOrder] = prodQuery.sort.split(":");
@@ -533,8 +537,12 @@ export default function AdminDashboard() {
 
   const handleToggleOrderPaid = async (order) => {
     try {
-      await adminAPI.updateOrderStatus(order._id, { isPaid: !order.isPaid });
-      toast.success(`Order marked as ${!order.isPaid ? "Paid" : "Unpaid"}`);
+      const res = await adminAPI.updateOrderStatus(order._id, { isPaid: !order.isPaid });
+      if (res.data?.emailStatus === "failed") {
+        toast.warning(res.data?.message || "Order marked Paid, but delivery email failed.");
+      } else {
+        toast.success(`Order marked as ${!order.isPaid ? "Paid" : "Unpaid"}`);
+      }
       fetchData();
       refreshPendingBadge();
     } catch {
@@ -650,8 +658,12 @@ export default function AdminDashboard() {
   // ================= ORDERS CRUD =================
   const handleUpdateOrderStatus = async (orderId, newStatus) => {
     try {
-      await adminAPI.updateOrderStatus(orderId, newStatus);
-      toast.success(`Order marked as ${newStatus}`);
+      const res = await adminAPI.updateOrderStatus(orderId, newStatus);
+      if (res.data?.emailStatus === "failed") {
+        toast.warning(res.data?.message || `Order marked as ${newStatus}, but delivery email failed.`);
+      } else {
+        toast.success(`Order marked as ${newStatus}`);
+      }
       fetchData();
       refreshPendingBadge();
     } catch (error) {
@@ -1060,6 +1072,43 @@ export default function AdminDashboard() {
 
         {/* Content Area */}
         <div className="mt-6">
+          {systemAlerts && (systemAlerts.lastEmailFailed || systemAlerts.dummyPdfProducts > 0) && (
+            <div className="mb-5 space-y-2.5">
+              {systemAlerts.lastEmailFailed && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-red-50 border border-red-200 text-red-900 rounded-xl px-4 py-3 text-xs sm:text-sm">
+                  <div>
+                    <span className="font-bold">🚨 Customer Email Delivery Failing:</span>{" "}
+                    <span>
+                      {systemAlerts.lastEmailError || "SMTP Connection timeout"}. On Render Free Tier, SMTP ports 465/587 are blocked — configure the free 60-second HTTPS Gmail Relay or Brevo API key so emails deliver 100%.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("email")}
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                  >
+                    Fix in Email Engine →
+                  </button>
+                </div>
+              )}
+              {systemAlerts.dummyPdfProducts > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-3 text-xs sm:text-sm">
+                  <div>
+                    <span className="font-bold">⚠️ {systemAlerts.dummyPdfProducts} Product(s) Still Use Placeholder dummy.pdf:</span>{" "}
+                    <span>Replace placeholder PDFs with real files or Google Drive links before real customers purchase.</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("products")}
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
+                  >
+                    Open Products →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {loading && (
             <div className="text-center py-20 bg-white rounded-xl shadow-sm">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-500 mx-auto"></div>
@@ -1682,6 +1731,14 @@ export default function AdminDashboard() {
                                     hour: "numeric",
                                     minute: "2-digit",
                                   })}
+                                </span>
+                              )}
+                              {!ord.deliveryEmailSentAt && ord.lastEmailStatus === "failed" && (
+                                <span
+                                  className="block text-[9px] font-bold text-red-600 whitespace-nowrap mt-0.5"
+                                  title={ord.lastEmailError || "Email send failed"}
+                                >
+                                  ⚠ Failed ({ord.lastEmailError || "Check Email Engine"})
                                 </span>
                               )}
                             </button>

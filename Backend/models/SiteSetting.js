@@ -363,6 +363,11 @@ const siteSettingSchema = new mongoose.Schema(
     smtpSecure: { type: Boolean, default: true },
     smtpUser: { type: String, default: '' },
     smtpPass: { type: String, default: '' },
+    // HTTPS Email Relays (bypass Render Free Tier outbound SMTP port 465/587 blocks)
+    emailWebhookUrl: { type: String, default: '' },
+    emailWebhookSecret: { type: String, default: '' },
+    brevoApiKey: { type: String, default: '' },
+    resendApiKey: { type: String, default: '' },
     emailFromName: { type: String, default: 'PDFMart' },
     emailReplyTo: { type: String, default: 'support@evorisemedia.com' },
     autoEmailOnVerify: { type: Boolean, default: true },

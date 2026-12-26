@@ -292,15 +292,57 @@ export const autoLinkGuestOrdersForUser = async (user) => {
   return toClaim.length;
 };
 
+// Hydrate digital product file URLs from live Product docs so updating a product PDF in Admin
+// immediately reflects in customer My Orders / Order Detail portal too
+async function hydrateOrdersWithLiveProducts(ordersInput) {
+  const isArray = Array.isArray(ordersInput);
+  const list = isArray ? ordersInput : ordersInput ? [ordersInput] : [];
+  if (list.length === 0) return ordersInput;
+
+  const productIds = [];
+  for (const ord of list) {
+    for (const it of ord.items || []) {
+      const pid = typeof it.product === 'object' ? it.product?._id : it.product;
+      if (pid) productIds.push(pid);
+    }
+  }
+  if (productIds.length === 0) return ordersInput;
+
+  const liveProds = await Product.find({ _id: { $in: productIds } })
+    .select('images digitalFileUrl digitalFileName productType')
+    .lean();
+  const prodMap = new Map(liveProds.map((p) => [String(p._id), p]));
+
+  const mapped = list.map((ord) => {
+    const obj = ord.toObject ? ord.toObject() : { ...ord };
+    obj.items = (obj.items || []).map((it) => {
+      const pid = String(typeof it.product === 'object' ? it.product?._id : it.product || '');
+      const live = prodMap.get(pid);
+      if (!live) return it;
+      return {
+        ...it,
+        image: live.images?.[0] || it.image || '',
+        digitalFileUrl: live.digitalFileUrl || it.digitalFileUrl || '',
+        digitalFileName: live.digitalFileName || it.digitalFileName || '',
+        productType: live.productType || it.productType || 'physical',
+      };
+    });
+    return obj;
+  });
+
+  return isArray ? mapped : mapped[0];
+}
+
 // @desc    Get user's orders
 // @route   GET /api/orders
 // @access  Private
 export const getMyOrders = async (req, res) => {
   try {
     await autoLinkGuestOrdersForUser(req.user).catch(() => {});
-    const orders = await Order.find({ user: req.user.id })
+    const rawOrders = await Order.find({ user: req.user.id })
       .populate('items.product', 'name images')
       .sort({ createdAt: -1 });
+    const orders = await hydrateOrdersWithLiveProducts(rawOrders);
 
     res.json({
       success: true,
@@ -316,19 +358,20 @@ export const getMyOrders = async (req, res) => {
 // @access  Private
 export const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id).populate('items.product', 'name images');
+    const rawOrder = await Order.findById(req.params.id).populate('items.product', 'name images');
 
-    if (!order) {
+    if (!rawOrder) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    const tokenMatch = req.query.token && order.guestAccessToken && req.query.token === order.guestAccessToken;
-    const ownerMatch = req.user && order.user && order.user.toString() === req.user.id;
+    const tokenMatch = req.query.token && rawOrder.guestAccessToken && req.query.token === rawOrder.guestAccessToken;
+    const ownerMatch = req.user && rawOrder.user && rawOrder.user.toString() === req.user.id;
     const isAdmin = req.user && req.user.role === 'admin';
     if (!tokenMatch && !ownerMatch && !isAdmin) {
       return res.status(403).json({ message: 'Not authorized to view this order' });
     }
 
+    const order = await hydrateOrdersWithLiveProducts(rawOrder);
     res.json({
       success: true,
       order,
@@ -374,6 +417,7 @@ export const lookupGuestOrders = async (req, res) => {
 
       if (rawKey.includes('@')) {
         orClauses.push({ guestEmail: rawKey.toLowerCase() });
+        orClauses.push({ deliveryEmail: rawKey.toLowerCase() });
       }
       if (/^[a-fA-F0-9]{24}$/.test(rawKey)) {
         orClauses.push({ _id: rawKey });
@@ -400,9 +444,11 @@ export const lookupGuestOrders = async (req, res) => {
       }
     }
 
+    const hydratedOrders = await hydrateOrdersWithLiveProducts(foundOrders);
+
     res.json({
       success: true,
-      orders: foundOrders,
+      orders: hydratedOrders,
     });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Failed to lookup orders' });
