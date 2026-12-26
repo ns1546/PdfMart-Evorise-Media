@@ -11,7 +11,7 @@ import { resolveImageUrl } from "../utils/imageUrl";
 import { trackInitiateCheckout, trackPurchase } from "../services/analytics";
 import { trackFunnelStep } from "../services/funnelTracker";
 import { syncOrderToFirestore } from "../services/firestoreService";
-import { FileText, BookmarkCheck, Tag } from "lucide-react";
+import { FileText, BookmarkCheck, Tag, Minus, Plus, Trash2 } from "lucide-react";
 import DepotOrderButton from "../components/DepotOrderButton";
 
 const APPLIED_COUPON_KEY = "ecom_applied_coupon";
@@ -21,22 +21,49 @@ const GUEST_CHECKOUT_KEY = "pdfmart_guest_checkout";
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cart, fetchCart, clearCart } = useCart();
+  const { cart, fetchCart, clearCart, updateCartItem, removeFromCart } = useCart();
   const buyNowItem = location.state?.buyNowItem;
-  const effectiveItems =
-    cart.items && cart.items.length > 0
-      ? cart.items
-      : buyNowItem
-      ? [{ _id: `buynow_${buyNowItem.product?._id}`, product: buyNowItem.product, quantity: buyNowItem.quantity || 1 }]
-      : [];
-  const effectiveTotal =
-    cart.items && cart.items.length > 0
-      ? cart.total
-      : effectiveItems.reduce((sum, i) => {
-          const p = i.product || {};
-          const price = p.discount ? p.price * (1 - p.discount / 100) : p.price || 0;
-          return sum + price * (i.quantity || 1);
-        }, 0);
+  const [buyNowQty, setBuyNowQty] = useState(buyNowItem?.quantity || 1);
+  const usingCartItems = Boolean(cart.items && cart.items.length > 0);
+  const effectiveItems = usingCartItems
+    ? cart.items
+    : buyNowItem
+    ? [{ _id: `buynow_${buyNowItem.product?._id}`, product: buyNowItem.product, quantity: buyNowQty }]
+    : [];
+  const effectiveTotal = usingCartItems
+    ? cart.total
+    : effectiveItems.reduce((sum, i) => {
+        const p = i.product || {};
+        const price = p.discount ? p.price * (1 - p.discount / 100) : p.price || 0;
+        return sum + price * (i.quantity || 1);
+      }, 0);
+
+  const handleItemQtyChange = async (item, delta) => {
+    const nextQty = (item.quantity || 1) + delta;
+    const maxStock = Number(item.product?.stock ?? 999);
+    if (nextQty < 1) return;
+    if (nextQty > maxStock) {
+      toast.info(`Only ${maxStock} available in stock`);
+      return;
+    }
+    if (usingCartItems) {
+      await updateCartItem(item._id, nextQty);
+    } else {
+      setBuyNowQty(nextQty);
+    }
+  };
+
+  const handleItemRemove = async (item) => {
+    if (usingCartItems) {
+      await removeFromCart(item._id);
+      if (cart.items.length <= 1) {
+        navigate("/explore");
+      }
+    } else {
+      toast.info("Item removed from checkout");
+      navigate("/explore");
+    }
+  };
   const { user, isAuthenticated, checkAuth } = useAuth();
   const { settings } = useSettings();
   const { t } = useLanguage();
@@ -497,24 +524,55 @@ const CheckoutPage = () => {
                 const subtotal = price * item.quantity;
 
                 return (
-                  <div key={item._id} className="flex justify-between items-center border-b pb-4">
-                    <div className="flex items-center gap-3">
+                  <div key={item._id} className="flex justify-between items-start gap-3 border-b pb-4">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
                       <img
                         src={resolveImageUrl(product.images?.[0] || product.image)}
                         alt={product.name}
-                        className="w-16 h-16 object-contain"
+                        className="w-16 h-16 object-contain rounded border bg-gray-50 flex-shrink-0"
                       />
-                      <div>
-                        <span className="font-medium block">{product.name}</span>
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium block text-sm sm:text-base leading-snug">{product.name}</span>
                         {product.productType === "digital" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded mt-1">
                             <FileText className="w-3 h-3" /> Digital PDF / File
                           </span>
                         )}
-                        <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
+                        <div className="flex items-center gap-2 mt-2 flex-wrap">
+                          <div className="inline-flex items-center border border-gray-300 rounded-md bg-white">
+                            <button
+                              type="button"
+                              onClick={() => handleItemQtyChange(item, -1)}
+                              disabled={(item.quantity || 1) <= 1}
+                              className="p-1.5 hover:bg-gray-100 disabled:opacity-40 text-gray-700"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="px-2.5 text-xs font-bold text-gray-900 min-w-[24px] text-center">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleItemQtyChange(item, 1)}
+                              className="p-1.5 hover:bg-gray-100 text-gray-700"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleItemRemove(item)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold text-red-600 hover:bg-red-50 transition"
+                            aria-label="Remove product"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Remove
+                          </button>
+                        </div>
                       </div>
                     </div>
-                    <span className="font-semibold whitespace-nowrap shrink-0 ml-3">{formatPrice(subtotal)}</span>
+                    <span className="font-semibold whitespace-nowrap shrink-0 ml-2">{formatPrice(subtotal)}</span>
                   </div>
                 );
               })}

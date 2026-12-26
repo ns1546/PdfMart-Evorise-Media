@@ -1,20 +1,31 @@
 import axios from 'axios';
 import { handleMockFallback } from './mockFallback';
 
+const LIVE_RENDER_API_URL = 'https://pdfmart-evorise-media-vadv.onrender.com/api';
+
+const normalizeApiUrl = (raw) => {
+  if (!raw || typeof raw !== 'string') return '';
+  // Guard against cached config.js or stale localStorage pointing at the retired Render service
+  if (raw.includes('pdfmart-evorise-media.onrender.com')) {
+    return LIVE_RENDER_API_URL;
+  }
+  return raw;
+};
+
 export const getApiUrl = () => {
   if (typeof window !== 'undefined' && window.__API_URL__) {
-    return window.__API_URL__;
+    return normalizeApiUrl(window.__API_URL__);
   }
   if (typeof window !== 'undefined' && localStorage.getItem('API_URL')) {
-    return localStorage.getItem('API_URL');
+    return normalizeApiUrl(localStorage.getItem('API_URL'));
   }
   if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
+    return normalizeApiUrl(import.meta.env.VITE_API_URL);
   }
   const isLocal =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-  return isLocal ? 'http://localhost:5000/api' : '/api';
+  return isLocal ? 'http://localhost:5000/api' : LIVE_RENDER_API_URL;
 };
 
 const API_URL = getApiUrl();
