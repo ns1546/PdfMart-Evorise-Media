@@ -366,19 +366,120 @@ export default function AdminEmailPanel() {
       {subTab === "smtp" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form onSubmit={handleSaveSettings} className="lg:col-span-2 bg-white rounded-xl border p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-lg text-gray-900">Gmail / SMTP Configuration</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <h3 className="font-bold text-lg text-gray-900">Email Transport &amp; SMTP Setup</h3>
               <span
                 className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                  emailSettings.smtpPassConfigured && emailSettings.smtpUser
+                  emailSettings.activeTransport && emailSettings.activeTransport !== "smtp"
                     ? "bg-green-100 text-green-800"
-                    : "bg-amber-100 text-amber-800"
+                    : "bg-red-100 text-red-800"
                 }`}
               >
-                {emailSettings.smtpPassConfigured && emailSettings.smtpUser
-                  ? "Ready to Send"
-                  : "Needs SMTP Email & App Password"}
+                {emailSettings.activeTransport && emailSettings.activeTransport !== "smtp"
+                  ? `Ready (${String(emailSettings.activeTransport).toUpperCase()} HTTPS)`
+                  : "SMTP Mode (Blocked on Render Free — Setup HTTPS Below)"}
               </span>
+            </div>
+
+            {/* HTTPS Relay Configuration (Top priority on Render Free Tier!) */}
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-amber-950">
+                    HTTPS Email Relay (Required on Render Free Tier — Port 443 Never Blocked)
+                  </h4>
+                  <p className="text-xs text-amber-900 mt-0.5">
+                    Render Free Tier blocks SMTP ports 465/587 (<code className="font-mono">Connection timeout</code>).
+                    Active transport:{" "}
+                    <span className="font-bold uppercase bg-white px-2 py-0.5 rounded border border-amber-300">
+                      {emailSettings.activeTransport || "smtp"}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAppsScriptHelp((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-900 hover:bg-black text-white text-xs font-bold"
+                >
+                  {showAppsScriptHelp ? "Hide Free Gmail Script" : "100% Free Gmail Script (60s Setup)"}
+                </button>
+              </div>
+
+              {showAppsScriptHelp && (
+                <div className="bg-white rounded-lg border border-amber-200 p-3 text-xs space-y-2">
+                  <p className="font-semibold text-gray-800">
+                    Send free from your own Gmail (contact.pdfmart@gmail.com) without Render blocking SMTP:
+                  </p>
+                  <ol className="list-decimal pl-5 space-y-1 text-gray-700">
+                    <li>Open <strong>script.google.com</strong> logged in as your Gmail, click <strong>New Project</strong>.</li>
+                    <li>Paste this code and click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>):</li>
+                  </ol>
+                  <pre className="bg-slate-900 text-slate-100 p-2.5 rounded text-[11px] overflow-x-auto select-all">{`function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  if (d.secret && d.secret !== "PDFMART_SECRET") {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: "Bad secret" })).setMimeType(ContentService.MimeType.JSON);
+  }
+  GmailApp.sendEmail(d.to, d.subject, d.text || "Open HTML version", {
+    htmlBody: d.html, name: d.fromName || "PDFMart", replyTo: d.replyTo || undefined
+  });
+  return ContentService.createTextOutput(JSON.stringify({ success: true, messageId: "gas-" + Date.now() })).setMimeType(ContentService.MimeType.JSON);
+}`}</pre>
+                  <p className="text-gray-600">
+                    3. Copy the <strong>Web App URL</strong> (<code className="font-mono">https://script.google.com/macros/s/.../exec</code>), paste it below, and set Secret = <code className="font-mono">PDFMART_SECRET</code>.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Google Apps Script / HTTPS Webhook URL
+                  </label>
+                  <input
+                    type="url"
+                    value={emailSettings.emailWebhookUrl || ""}
+                    onChange={(e) => setEmailSettings((p) => ({ ...p, emailWebhookUrl: e.target.value }))}
+                    placeholder="https://script.google.com/macros/s/.../exec"
+                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    Webhook Secret (optional)
+                  </label>
+                  <input
+                    type="password"
+                    value={emailSettings.emailWebhookSecret || ""}
+                    onChange={(e) => setEmailSettings((p) => ({ ...p, emailWebhookSecret: e.target.value }))}
+                    placeholder={emailSettings.emailWebhookSecretConfigured ? "•••••••• (configured)" : "PDFMART_SECRET"}
+                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    OR Brevo API Key (300 free emails/day)
+                  </label>
+                  <input
+                    type="password"
+                    value={emailSettings.brevoApiKey || ""}
+                    onChange={(e) => setEmailSettings((p) => ({ ...p, brevoApiKey: e.target.value }))}
+                    placeholder={emailSettings.brevoApiKeyConfigured ? "•••••••••••• (configured)" : "xkeysib-..."}
+                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">
+                    OR Resend API Key (100 free emails/day)
+                  </label>
+                  <input
+                    type="password"
+                    value={emailSettings.resendApiKey || ""}
+                    onChange={(e) => setEmailSettings((p) => ({ ...p, resendApiKey: e.target.value }))}
+                    placeholder={emailSettings.resendApiKeyConfigured ? "•••••••••••• (configured)" : "re_..."}
+                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -506,107 +607,6 @@ export default function AdminEmailPanel() {
               </div>
             </div>
 
-            {/* HTTPS Relay Configuration (Bypass Render Free Tier SMTP Block!) */}
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-sm font-bold text-amber-950">
-                    HTTPS Email Relay (Required on Render Free Tier — Port 443 Never Blocked)
-                  </h4>
-                  <p className="text-xs text-amber-900 mt-0.5">
-                    Render Free Tier blocks SMTP ports 465/587 (<code className="font-mono">Connection timeout</code>).
-                    Active transport right now:{" "}
-                    <span className="font-bold uppercase bg-white px-2 py-0.5 rounded border border-amber-300">
-                      {emailSettings.activeTransport || "smtp"}
-                    </span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAppsScriptHelp((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg bg-amber-900 hover:bg-black text-white text-xs font-bold"
-                >
-                  {showAppsScriptHelp ? "Hide Free Gmail Script" : "100% Free Gmail Script (60s Setup)"}
-                </button>
-              </div>
-
-              {showAppsScriptHelp && (
-                <div className="bg-white rounded-lg border border-amber-200 p-3 text-xs space-y-2">
-                  <p className="font-semibold text-gray-800">
-                    Send free from your own Gmail (contact.pdfmart@gmail.com) without Render blocking SMTP:
-                  </p>
-                  <ol className="list-decimal pl-5 space-y-1 text-gray-700">
-                    <li>Open <strong>script.google.com</strong> logged in as your Gmail, click <strong>New Project</strong>.</li>
-                    <li>Paste this code and click <strong>Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>):</li>
-                  </ol>
-                  <pre className="bg-slate-900 text-slate-100 p-2.5 rounded text-[11px] overflow-x-auto select-all">{`function doPost(e) {
-  var d = JSON.parse(e.postData.contents);
-  if (d.secret && d.secret !== "PDFMART_SECRET") {
-    return ContentService.createTextOutput(JSON.stringify({ success: false, error: "Bad secret" })).setMimeType(ContentService.MimeType.JSON);
-  }
-  GmailApp.sendEmail(d.to, d.subject, d.text || "Open HTML version", {
-    htmlBody: d.html, name: d.fromName || "PDFMart", replyTo: d.replyTo || undefined
-  });
-  return ContentService.createTextOutput(JSON.stringify({ success: true, messageId: "gas-" + Date.now() })).setMimeType(ContentService.MimeType.JSON);
-}`}</pre>
-                  <p className="text-gray-600">
-                    3. Copy the <strong>Web App URL</strong> (<code className="font-mono">https://script.google.com/macros/s/.../exec</code>), paste it below, and set Secret = <code className="font-mono">PDFMART_SECRET</code>.
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Google Apps Script / HTTPS Webhook URL
-                  </label>
-                  <input
-                    type="url"
-                    value={emailSettings.emailWebhookUrl || ""}
-                    onChange={(e) => setEmailSettings((p) => ({ ...p, emailWebhookUrl: e.target.value }))}
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Webhook Secret (optional)
-                  </label>
-                  <input
-                    type="password"
-                    value={emailSettings.emailWebhookSecret || ""}
-                    onChange={(e) => setEmailSettings((p) => ({ ...p, emailWebhookSecret: e.target.value }))}
-                    placeholder={emailSettings.emailWebhookSecretConfigured ? "•••••••• (configured)" : "PDFMART_SECRET"}
-                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    OR Brevo API Key (300 free emails/day)
-                  </label>
-                  <input
-                    type="password"
-                    value={emailSettings.brevoApiKey || ""}
-                    onChange={(e) => setEmailSettings((p) => ({ ...p, brevoApiKey: e.target.value }))}
-                    placeholder={emailSettings.brevoApiKeyConfigured ? "•••••••••••• (configured)" : "xkeysib-..."}
-                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    OR Resend API Key (100 free emails/day)
-                  </label>
-                  <input
-                    type="password"
-                    value={emailSettings.resendApiKey || ""}
-                    onChange={(e) => setEmailSettings((p) => ({ ...p, resendApiKey: e.target.value }))}
-                    placeholder={emailSettings.resendApiKeyConfigured ? "•••••••••••• (configured)" : "re_..."}
-                    className="w-full border bg-white rounded-lg px-3 py-2 text-xs font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-
             <button
               type="submit"
               disabled={saving}
@@ -657,7 +657,7 @@ export default function AdminEmailPanel() {
               {sendingTest ? "Sending Test..." : "Send Test Email"}
             </button>
             <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-              <strong>Render Hosting Tip:</strong> Also add <code>SMTP_USER</code> and <code>SMTP_PASS</code> in your Render Environment Variables so production deploys always keep your Gmail App Password ready.
+              <strong>Render Free Tier Note:</strong> Outbound SMTP (465/587) gets blocked with <code>Connection timeout</code>. Configure your free 60-second Google Apps Script URL or Brevo API Key at the top-left so emails send reliably over HTTPS.
             </div>
           </form>
         </div>
