@@ -367,6 +367,8 @@ const siteSettingSchema = new mongoose.Schema(
     emailReplyTo: { type: String, default: 'support@evorisemedia.com' },
     autoEmailOnVerify: { type: Boolean, default: true },
     autoEmailOnOrderPlaced: { type: Boolean, default: false },
+    autoEmailAdminOnOrder: { type: Boolean, default: true },
+    adminNotificationEmail: { type: String, default: '' },
     emailTemplates: {
       type: mongoose.Schema.Types.Mixed,
       default: () => ({

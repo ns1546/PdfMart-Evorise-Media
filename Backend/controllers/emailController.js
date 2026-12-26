@@ -48,6 +48,8 @@ export const getEmailOverview = async (req, res) => {
         emailReplyTo: smtpCfg.replyTo,
         autoEmailOnVerify: settings.autoEmailOnVerify !== false,
         autoEmailOnOrderPlaced: Boolean(settings.autoEmailOnOrderPlaced),
+        autoEmailAdminOnOrder: settings.autoEmailAdminOnOrder !== false,
+        adminNotificationEmail: settings.adminNotificationEmail || '',
       },
       templates: getMergedTemplates(settings),
       contacts,
@@ -82,6 +84,8 @@ export const updateEmailSettings = async (req, res) => {
       emailReplyTo,
       autoEmailOnVerify,
       autoEmailOnOrderPlaced,
+      autoEmailAdminOnOrder,
+      adminNotificationEmail,
       emailTemplates,
     } = req.body;
 
@@ -98,6 +102,12 @@ export const updateEmailSettings = async (req, res) => {
     if (autoEmailOnVerify !== undefined) settings.autoEmailOnVerify = Boolean(autoEmailOnVerify);
     if (autoEmailOnOrderPlaced !== undefined) {
       settings.autoEmailOnOrderPlaced = Boolean(autoEmailOnOrderPlaced);
+    }
+    if (autoEmailAdminOnOrder !== undefined) {
+      settings.autoEmailAdminOnOrder = Boolean(autoEmailAdminOnOrder);
+    }
+    if (adminNotificationEmail !== undefined) {
+      settings.adminNotificationEmail = String(adminNotificationEmail).trim();
     }
 
     if (emailTemplates && typeof emailTemplates === 'object') {

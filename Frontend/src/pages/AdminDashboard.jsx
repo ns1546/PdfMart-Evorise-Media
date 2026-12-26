@@ -85,6 +85,7 @@ export default function AdminDashboard() {
   const [coupons, setCoupons] = useState([]);
   const [customPages, setCustomPages] = useState([]);
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [analyticsData, setAnalyticsData] = useState(null);
   const [funnelData, setFunnelData] = useState(null);
   const [digitalUploading, setDigitalUploading] = useState(false);
@@ -216,12 +217,38 @@ export default function AdminDashboard() {
     fetchData();
   }, [user, authLoading, activeTab, prodQuery, orderQuery, userQuery]);
 
+  // Keep Orders notification badge fresh across all tabs
+  useEffect(() => {
+    if (authLoading || !user || user.role !== "admin") return;
+    const refreshBadge = async () => {
+      try {
+        const res = await adminAPI.getDashboardStats();
+        setPendingOrdersCount(res.data?.stats?.pendingOrdersCount || 0);
+      } catch {
+        // ignore transient errors
+      }
+    };
+    refreshBadge();
+    const timer = setInterval(refreshBadge, 60000);
+    return () => clearInterval(timer);
+  }, [user, authLoading, activeTab]);
+
+  const refreshPendingBadge = async () => {
+    try {
+      const res = await adminAPI.getDashboardStats();
+      setPendingOrdersCount(res.data?.stats?.pendingOrdersCount || 0);
+    } catch {
+      // ignore transient errors
+    }
+  };
+
   const fetchData = async () => {
     setLoading(true);
     try {
       if (activeTab === "dashboard") {
         const statsRes = await adminAPI.getDashboardStats();
         setStats(statsRes.data.stats);
+        setPendingOrdersCount(statsRes.data.stats?.pendingOrdersCount || 0);
         setOrders(statsRes.data.recentOrders || []);
       } else if (activeTab === "products") {
         const [sortBy, sortOrder] = prodQuery.sort.split(":");
@@ -508,6 +535,7 @@ export default function AdminDashboard() {
       await adminAPI.updateOrderStatus(order._id, { isPaid: !order.isPaid });
       toast.success(`Order marked as ${!order.isPaid ? "Paid" : "Unpaid"}`);
       fetchData();
+      refreshPendingBadge();
     } catch {
       toast.error("Failed to update payment status");
     }
@@ -520,6 +548,7 @@ export default function AdminDashboard() {
       const res = await adminAPI.verifyManualPayment(orderId, action);
       toast.success(res.data?.message || (action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected"));
       fetchData();
+      refreshPendingBadge();
     } catch {
       toast.error("Failed to verify transaction");
     } finally {
@@ -619,6 +648,7 @@ export default function AdminDashboard() {
       await adminAPI.updateOrderStatus(orderId, newStatus);
       toast.success(`Order marked as ${newStatus}`);
       fetchData();
+      refreshPendingBadge();
     } catch (error) {
       toast.error("Failed to update status");
     }
@@ -631,6 +661,7 @@ export default function AdminDashboard() {
       toast.success("Order deleted successfully!");
       if (selectedOrder?._id === orderId) setSelectedOrder(null);
       fetchData();
+      refreshPendingBadge();
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to delete order");
     }
@@ -976,7 +1007,7 @@ export default function AdminDashboard() {
             { id: "funnel", label: "Funnel & Drop-offs", icon: Filter },
             { id: "products", label: "Products", icon: Package },
             { id: "categories", label: "Categories", icon: FolderTree },
-            { id: "orders", label: "Orders", icon: ShoppingBag },
+            { id: "orders", label: "Orders", icon: ShoppingBag, badge: pendingOrdersCount },
             { id: "coupons", label: "Coupons", icon: Tag },
             { id: "users", label: "Users", icon: Users },
             { id: "banners", label: "Banners & Sliders", icon: ImageIcon },
@@ -997,7 +1028,7 @@ export default function AdminDashboard() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${
+                className={`relative flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${
                   isActive
                     ? "bg-red-500 text-white shadow-md shadow-red-500/20"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
@@ -1005,6 +1036,18 @@ export default function AdminDashboard() {
               >
                 <Icon className="w-4 h-4" />
                 {tab.label}
+                {tab.badge > 0 && (
+                  <span
+                    className={`ml-0.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold ${
+                      isActive
+                        ? "bg-white text-red-600"
+                        : "bg-red-600 text-white animate-pulse"
+                    }`}
+                    title={`${tab.badge} pending order(s) need verification`}
+                  >
+                    {tab.badge > 99 ? "99+" : tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}

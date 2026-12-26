@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { saveCustomerEmail, sendOrderPlacedEmail } from '../services/emailService.js';
+import { saveCustomerEmail, sendOrderPlacedEmail, sendAdminNewOrderEmail } from '../services/emailService.js';
 import Order from '../models/Order.js';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
@@ -244,6 +244,7 @@ export const createOrder = async (req, res) => {
       }).catch(() => {});
     }
     sendOrderPlacedEmail(order).catch(() => {});
+    sendAdminNewOrderEmail(order).catch(() => {});
 
     res.status(201).json({
       success: true,

@@ -45,6 +45,8 @@ export default function AdminEmailPanel() {
     emailReplyTo: "support@evorisemedia.com",
     autoEmailOnVerify: true,
     autoEmailOnOrderPlaced: false,
+    autoEmailAdminOnOrder: true,
+    adminNotificationEmail: "",
   });
   const [showPass, setShowPass] = useState(false);
   const [templates, setTemplates] = useState({});
@@ -472,6 +474,30 @@ export default function AdminEmailPanel() {
                 />
                 Also send &quot;Order Received&quot; confirmation email immediately after checkout
               </label>
+              <label className="flex items-center gap-2 cursor-pointer font-medium">
+                <input
+                  type="checkbox"
+                  checked={emailSettings.autoEmailAdminOnOrder !== false}
+                  onChange={(e) =>
+                    setEmailSettings((p) => ({ ...p, autoEmailAdminOnOrder: e.target.checked }))
+                  }
+                />
+                Send instant email alert to Admin whenever a new order is placed
+              </label>
+              <div className="pl-6 pt-1 max-w-md">
+                <label className="block text-xs font-bold text-gray-600 mb-1">
+                  Admin Notification Email(s) <span className="font-normal text-gray-400">(optional, comma-separated; defaults to SMTP email)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder={emailSettings.smtpUser || "contact.pdfmart@gmail.com"}
+                  value={emailSettings.adminNotificationEmail || ""}
+                  onChange={(e) =>
+                    setEmailSettings((p) => ({ ...p, adminNotificationEmail: e.target.value }))
+                  }
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
             </div>
 
             <button

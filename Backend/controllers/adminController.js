@@ -17,6 +17,13 @@ export const getDashboardStats = async (req, res) => {
     const totalUsers = await User.countDocuments({ role: 'user' });
     const totalProducts = await Product.countDocuments();
     const totalOrders = await Order.countDocuments();
+    const pendingOrdersCount = await Order.countDocuments({
+      orderStatus: { $nin: ['cancelled', 'delivered'] },
+      $or: [
+        { isPaid: false },
+        { 'manualPayment.verificationStatus': 'pending' },
+      ],
+    });
     const totalRevenue = await Order.aggregate([
       { $match: { isPaid: true } },
       { $group: { _id: null, total: { $sum: '$totalPrice' } } },
@@ -33,6 +40,7 @@ export const getDashboardStats = async (req, res) => {
         totalUsers,
         totalProducts,
         totalOrders,
+        pendingOrdersCount,
         totalRevenue: totalRevenue[0]?.total || 0,
       },
       recentOrders,

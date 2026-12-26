@@ -869,6 +869,157 @@ export async function sendOrderPlacedEmail(order) {
 }
 
 /**
+ * Send instant New Order Alert Email to Admin(s).
+ * Recipients: settings.adminNotificationEmail (comma-separated) OR fallback to smtpUser / storeEmail.
+ */
+export async function sendAdminNewOrderEmail(order) {
+  try {
+    const settings = (await SiteSetting.findOne()) || {};
+    if (settings.emailEnabled === false || settings.autoEmailAdminOnOrder === false) {
+      return { skipped: true, reason: 'Admin order alert disabled' };
+    }
+
+    const rawTargets = String(
+      settings.adminNotificationEmail ||
+        process.env.ADMIN_NOTIFY_EMAIL ||
+        settings.smtpUser ||
+        process.env.SMTP_USER ||
+        settings.storeEmail ||
+        ''
+    );
+    const recipients = Array.from(
+      new Set(
+        rawTargets
+          .split(',')
+          .map((e) => e.trim().toLowerCase())
+          .filter((e) => /^\S+@\S+\.\S+$/.test(e))
+      )
+    );
+    if (recipients.length === 0) {
+      return { skipped: true, reason: 'No admin notification email configured' };
+    }
+
+    const baseUrl = getSiteBaseUrl(settings);
+    const storeName = settings.storeName || 'PDFMart';
+    const currency = settings.currencySymbol || '৳';
+    const shortId = String(order._id).slice(-8).toUpperCase();
+    const buyerName = order.shippingAddress?.fullName || 'Guest Customer';
+    const buyerPhone = order.shippingAddress?.phone || 'N/A';
+    const buyerEmail = order.deliveryEmail || order.guestEmail || 'N/A';
+    const paymentMethod = String(order.paymentMethod || '').toUpperCase();
+    const senderNum = order.manualPayment?.senderNumber || '';
+    const trxId = order.manualPayment?.transactionId || '';
+    const totalFormatted = `${currency} ${Number(order.totalPrice || 0).toFixed(2)}`;
+    const orderTypeLabel = order.isGuest ? 'Guest Checkout' : 'Registered Account';
+    const placedAt = new Date(order.createdAt || Date.now()).toLocaleString('en-GB', {
+      timeZone: 'Asia/Dhaka',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+
+    const itemsRowsHtml = (order.items || [])
+      .map(
+        (it, idx) => `
+          <tr>
+            <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">${idx + 1}. ${escapeHtml(it.name)}</td>
+            <td align="center" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155;">${it.quantity || 1}</td>
+            <td align="right" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:bold;color:#0f172a;">${currency} ${(Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2)}</td>
+          </tr>`
+      )
+      .join('');
+
+    const itemsText = (order.items || [])
+      .map((it, idx) => `${idx + 1}. ${it.name} x${it.quantity || 1} — ${currency} ${(Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2)}`)
+      .join('\n');
+
+    const subject = `🛒 New Order #${shortId} (${totalFormatted}) — ${buyerName}`;
+    const adminUrl = `${baseUrl}/admin`;
+    const logoSrc = fs.existsSync(LOCAL_LOGO_PATH) ? 'cid:pdfmart-logo' : '';
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:18px;background:#0f172a;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+  <table width="100%" cellspacing="0" cellpadding="0" role="none">
+    <tr><td align="center">
+      <table width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;" role="none">
+        <tr>
+          <td align="center" style="background:#dc2626;padding:18px 20px;color:#ffffff;">
+            ${logoSrc ? `<span style="display:inline-block;background:#fff;padding:6px 14px;border-radius:8px;margin-bottom:8px;"><img src="${logoSrc}" alt="${escapeHtml(storeName)}" height="28" style="display:block;height:28px;width:auto;border:0;" /></span>` : ''}
+            <div style="font-size:18px;font-weight:800;margin-top:4px;">New Order Received!</div>
+            <div style="font-size:13px;opacity:0.95;margin-top:2px;">Order #${escapeHtml(shortId)} • ${escapeHtml(placedAt)} (BDT)</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px;">
+            <table width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:16px;" role="none">
+              <tr><td style="padding:12px 14px;font-size:13px;line-height:1.7;">
+                <div><strong>Customer:</strong> ${escapeHtml(buyerName)} <span style="background:#e2e8f0;color:#334155;font-size:11px;padding:2px 6px;border-radius:4px;margin-left:4px;">${orderTypeLabel}</span></div>
+                <div><strong>Phone:</strong> ${escapeHtml(buyerPhone)}</div>
+                <div><strong>Email:</strong> ${escapeHtml(buyerEmail)}</div>
+                <div><strong>Payment:</strong> ${escapeHtml(paymentMethod)}${senderNum ? ` • From: <strong>${escapeHtml(senderNum)}</strong>` : ''}${trxId ? ` • TrxID: <strong>${escapeHtml(trxId)}</strong>` : ''}</div>
+              </td></tr>
+            </table>
+            <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-bottom:16px;" role="none">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th align="left" style="padding:8px 10px;font-size:12px;color:#475569;">Item</th>
+                  <th align="center" style="padding:8px 10px;font-size:12px;color:#475569;">Qty</th>
+                  <th align="right" style="padding:8px 10px;font-size:12px;color:#475569;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>${itemsRowsHtml}</tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2" align="right" style="padding:10px;font-size:14px;font-weight:bold;">Total Amount:</td>
+                  <td align="right" style="padding:10px;font-size:16px;font-weight:800;color:#dc2626;">${escapeHtml(totalFormatted)}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <div style="text-align:center;margin-top:18px;">
+              <a href="${escapeHtml(adminUrl)}" target="_blank" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 26px;border-radius:8px;">Open Admin Orders Panel</a>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="background:#f1f5f9;padding:12px 16px;font-size:11px;color:#64748b;">
+            Automated admin alert from ${escapeHtml(storeName)}
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+    const text = `New Order #${shortId} (${totalFormatted}) received on ${storeName} at ${placedAt}.\n\nCustomer: ${buyerName} (${orderTypeLabel})\nPhone: ${buyerPhone}\nEmail: ${buyerEmail}\nPayment: ${paymentMethod}${senderNum ? ' | From: ' + senderNum : ''}${trxId ? ' | TrxID: ' + trxId : ''}\n\nItems:\n${itemsText}\n\nVerify & fulfill: ${adminUrl}`;
+
+    const results = [];
+    for (const to of recipients) {
+      try {
+        const res = await sendBrandedEmail({
+          to,
+          recipientName: `${storeName} Admin`,
+          subject,
+          html,
+          text,
+          templateKey: 'adminNewOrder',
+          orderId: order._id,
+          settings,
+          includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
+        });
+        results.push({ to, ...res });
+      } catch (err) {
+        results.push({ to, success: false, error: err.message });
+      }
+    }
+    return { success: true, results };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+/**
  * Collect and deduplicate ALL customer emails from Users, Guest Orders, and Newsletter Subscribers.
  */
 export async function collectAllCustomerEmails() {
