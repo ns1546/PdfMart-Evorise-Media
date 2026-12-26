@@ -36,9 +36,27 @@ const funnelEventSchema = new mongoose.Schema(
         'payment_selected',
         'order_failed',
         'order_completed',
+        'page_exit',
+        'site_error',
       ],
     },
     page: {
+      type: String,
+      default: '',
+    },
+    lastSection: {
+      type: String,
+      default: '',
+    },
+    lastAction: {
+      type: String,
+      default: '',
+    },
+    httpStatus: {
+      type: Number,
+      default: 0,
+    },
+    apiEndpoint: {
       type: String,
       default: '',
     },

@@ -17,6 +17,7 @@ import DepotOrderButton from "../components/DepotOrderButton";
 const APPLIED_COUPON_KEY = "ecom_applied_coupon";
 const GUEST_ORDERS_KEY = "pdfmart_guest_orders";
 const GUEST_CHECKOUT_KEY = "pdfmart_guest_checkout";
+const FAILED_ATTEMPTS_KEY = "pdfmart_checkout_failed_attempts";
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -69,6 +70,14 @@ const CheckoutPage = () => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saveDetails, setSaveDetails] = useState(true);
+  const [failedAttempts, setFailedAttempts] = useState(() => {
+    try {
+      return Number(sessionStorage.getItem(FAILED_ATTEMPTS_KEY) || 0);
+    } catch {
+      return 0;
+    }
+  });
+  const [lastCheckoutError, setLastCheckoutError] = useState("");
   const shippingTrackedRef = useRef(false);
   const formRef = useRef(null);
   const orderSuccessRef = useRef(false);
@@ -310,6 +319,9 @@ const CheckoutPage = () => {
 
       orderSuccessRef.current = true;
       sessionStorage.removeItem(APPLIED_COUPON_KEY);
+      sessionStorage.removeItem(FAILED_ATTEMPTS_KEY);
+      setFailedAttempts(0);
+      setLastCheckoutError("");
       toast.success("Order placed! Your downloads & order details are ready.");
       if (isAuthenticated) {
         await fetchCart();
@@ -320,12 +332,22 @@ const CheckoutPage = () => {
       return true;
     } catch (error) {
       const message = error.response?.data?.message || "Failed to place order";
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      setLastCheckoutError(message);
+      try {
+        sessionStorage.setItem(FAILED_ATTEMPTS_KEY, String(nextAttempts));
+      } catch {}
       trackFunnelStep("order_failed", {
         customerName: formData.fullName || user?.name || "",
-        customerEmail: user?.email || "",
+        customerEmail: (formData.guestEmail || user?.email || "").trim(),
         customerPhone: formData.phone || user?.phone || "",
+        lastSection: "checkout_payment",
+        lastAction: `order_failed_attempt_${nextAttempts}`,
+        httpStatus: Number(error.response?.status || 0),
+        apiEndpoint: "/orders",
         cartValue: totalPrice,
-        cartItemsCount: cart.items.length,
+        cartItemsCount: effectiveItems.length,
         cartItemsSummary: cartSummary,
         errorMessage: message,
       });
@@ -801,6 +823,48 @@ const CheckoutPage = () => {
                   }}
                 />
               </div>
+
+              {failedAttempts >= 2 && (() => {
+                const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";
+                const itemLines = effectiveItems
+                  .map((i) => `• ${i.product?.name || "Item"} × ${i.quantity || 1}`)
+                  .join("\n");
+                const waBackupMsg = encodeURIComponent(
+                  `Hello ${settings?.storeName || "PDFMart"}! I tried placing my order ${failedAttempts} times on the website and got an error (${lastCheckoutError || "Checkout issue"}).\n\nPlease help complete my order on WhatsApp:\n${itemLines}\nTotal: ${formatPrice(totalPrice)}\n\nName: ${formData.fullName || "N/A"}\nPhone: ${formData.phone || "N/A"}\nEmail: ${formData.guestEmail || user?.email || "N/A"}\nPayment: ${paymentMethod.toUpperCase()}${senderNumber ? ` from ${senderNumber}` : ""}${transactionId ? ` (TrxID: ${transactionId})` : ""}`
+                );
+                const waBackupUrl = rawWa.includes("?")
+                  ? `${rawWa}&text=${waBackupMsg}`
+                  : `${rawWa}?text=${waBackupMsg}`;
+                return (
+                  <div className="mt-3 p-4 rounded-xl bg-green-600 text-white shadow-md space-y-2">
+                    <p className="text-sm font-extrabold">
+                      Having trouble placing your order? ({failedAttempts} failed attempts)
+                    </p>
+                    <p className="text-xs text-green-50 leading-relaxed">
+                      No worries! Tap below to send your complete order directly on WhatsApp and get instant manual confirmation.
+                    </p>
+                    <a
+                      href={waBackupUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackFunnelStep("payment_selected", {
+                          customerName: formData.fullName || user?.name || "",
+                          customerEmail: formData.guestEmail || user?.email || "",
+                          customerPhone: formData.phone || user?.phone || "",
+                          lastSection: "checkout_whatsapp_backup",
+                          lastAction: "clicked_whatsapp_backup_after_2_fails",
+                          cartValue: totalPrice,
+                          cartItemsSummary: cartSummary,
+                        })
+                      }
+                      className="block w-full text-center py-2.5 px-4 rounded-lg bg-white text-green-700 hover:bg-green-50 font-extrabold text-sm transition"
+                    >
+                      Complete Order via WhatsApp (Backup) →
+                    </a>
+                  </div>
+                );
+              })()}
 
               {settings?.enableWhatsappDelivery !== false && (() => {
                 const rawWa = settings?.storeWhatsapp || "https://wa.me/8801607084155";

@@ -86,10 +86,31 @@ api.interceptors.request.use(
   }
 );
 
-// Fallback response interceptor ONLY if backend is unreachable (network error, no error.response)
+// Fallback response interceptor + automatic Admin Problem Reporter on real API errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const reqUrl = String(error.config?.url || '');
+    const status = Number(error.response?.status || 0);
+    const errMsg = error.response?.data?.message || error.message || 'Network / API Error';
+
+    if (!reqUrl.includes('/analytics/track') && !reqUrl.includes('/auth/me')) {
+      const shouldReport = !error.response || status >= 500 || status === 401 || (status === 404 && error.config?.method !== 'get');
+      if (shouldReport) {
+        import('./funnelTracker')
+          .then(({ reportSiteError }) => {
+            reportSiteError({
+              errorMessage: errMsg,
+              httpStatus: status,
+              apiEndpoint: reqUrl,
+              lastSection: 'api',
+              lastAction: `api_error_${status || 'network'}`,
+            });
+          })
+          .catch(() => {});
+      }
+    }
+
     if (!error.response) {
       try {
         console.warn('[API Fallback] Backend offline, serving client store for:', error.config?.url);

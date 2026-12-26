@@ -1,6 +1,6 @@
 import { useEffect, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { trackFunnelStep } from "../services/funnelTracker";
+import { trackFunnelStep, sendPageExitBeacon, reportSiteError } from "../services/funnelTracker";
 
 // Eager load Home, Cart, Checkout, and MyOrders for instant 0ms navigation
 import Home from "../pages/Home";
@@ -37,7 +37,26 @@ const basename = typeof window !== 'undefined' && window.location.pathname.start
 
 function AppRoutes() {
   useEffect(() => {
-    trackFunnelStep("visit");
+    trackFunnelStep("visit", { lastSection: "page_load", lastAction: "opened_site" });
+
+    const onPageHide = () => sendPageExitBeacon();
+    const onGlobalError = (ev) => {
+      if (ev?.message) {
+        reportSiteError({
+          errorMessage: ev.message,
+          httpStatus: 0,
+          apiEndpoint: window.location.pathname,
+          lastSection: "ui_runtime",
+          lastAction: "uncaught_error",
+        });
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("error", onGlobalError);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("error", onGlobalError);
+    };
   }, []);
 
   return (

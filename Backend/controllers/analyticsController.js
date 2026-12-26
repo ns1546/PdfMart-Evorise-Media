@@ -22,6 +22,10 @@ export const trackFunnelEvent = async (req, res) => {
       sessionId,
       step,
       page,
+      lastSection,
+      lastAction,
+      httpStatus,
+      apiEndpoint,
       productId,
       productName,
       customerName,
@@ -66,6 +70,10 @@ export const trackFunnelEvent = async (req, res) => {
       customerPhone: userPhone,
       step,
       page: page || '',
+      lastSection: lastSection || '',
+      lastAction: lastAction || '',
+      httpStatus: Number(httpStatus) || 0,
+      apiEndpoint: apiEndpoint || '',
       productId: productId || null,
       productName: productName || '',
       cartValue: Number(cartValue) || 0,
@@ -112,6 +120,10 @@ export const getAdminFunnel = async (req, res) => {
         if (!existing.customerName && ev.customerName) existing.customerName = ev.customerName;
         if (!existing.customerEmail && ev.customerEmail) existing.customerEmail = ev.customerEmail;
         if (!existing.customerPhone && ev.customerPhone) existing.customerPhone = ev.customerPhone;
+        if (!existing.page && ev.page) existing.page = ev.page;
+        if (!existing.lastSection && ev.lastSection) existing.lastSection = ev.lastSection;
+        if (!existing.lastAction && ev.lastAction) existing.lastAction = ev.lastAction;
+        if (!existing.errorMessage && ev.errorMessage) existing.errorMessage = ev.errorMessage;
         if (!existing.cartValue && ev.cartValue) existing.cartValue = ev.cartValue;
         if ((!existing.cartItemsSummary || existing.cartItemsSummary.length === 0) && ev.cartItemsSummary?.length) {
           existing.cartItemsSummary = ev.cartItemsSummary;
@@ -140,10 +152,15 @@ export const getAdminFunnel = async (req, res) => {
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+    const siteErrors = events
+      .filter((ev) => ev.step === 'site_error' || ev.step === 'order_failed')
+      .slice(0, 100);
+
     res.json({
       success: true,
       funnelCounts,
       dropOffs,
+      siteErrors,
     });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Failed to load funnel analytics' });
