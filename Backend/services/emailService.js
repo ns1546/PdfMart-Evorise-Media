@@ -222,6 +222,7 @@ export function createTransporter(settings) {
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
+    family: 4,
     auth: {
       user: cfg.user,
       pass: cfg.pass,
@@ -1014,22 +1015,27 @@ export async function sendAdminNewOrderEmail(order) {
       return { skipped: true, reason: 'Admin order alert disabled' };
     }
 
-    const rawTargets = String(
-      settings.adminNotificationEmail ||
-        process.env.ADMIN_NOTIFY_EMAIL ||
-        settings.smtpUser ||
-        process.env.SMTP_USER ||
-        settings.storeEmail ||
-        ''
-    );
-    const recipients = Array.from(
-      new Set(
-        rawTargets
-          .split(',')
-          .map((e) => e.trim().toLowerCase())
-          .filter((e) => /^\S+@\S+\.\S+$/.test(e))
-      )
-    );
+    const explicitTargets = String(
+      settings.adminNotificationEmail || process.env.ADMIN_NOTIFY_EMAIL || ''
+    )
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter((e) => /^\S+@\S+\.\S+$/.test(e));
+
+    let targets = explicitTargets;
+    if (targets.length === 0) {
+      const adminUsers = await User.find({ role: 'admin' }).select('email').lean().catch(() => []);
+      const candidateList = [
+        ...adminUsers.map((u) => u.email),
+        settings.smtpUser,
+        process.env.SMTP_USER,
+        settings.storeEmail,
+      ];
+      targets = candidateList
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => /^\S+@\S+\.\S+$/.test(e) && !/example\.com$/i.test(e));
+    }
+    const recipients = Array.from(new Set(targets));
     if (recipients.length === 0) {
       return { skipped: true, reason: 'No admin notification email configured' };
     }
