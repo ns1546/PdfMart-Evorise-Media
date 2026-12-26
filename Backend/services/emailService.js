@@ -258,9 +258,11 @@ export function renderBrandedEmailHtml({
 }) {
   const baseUrl = getSiteBaseUrl(settings);
   const apiBase = getApiBaseUrl();
-  const isTransactional = templateKey === 'orderVerified' || templateKey === 'orderPlaced';
+  const baseTplKey = String(templateKey || '').replace(/^test_/, '');
+  const isTransactional =
+    baseTplKey === 'orderVerified' || baseTplKey === 'orderPlaced' || baseTplKey === 'adminNewOrder';
   const merged = {
-    ...(DEFAULT_EMAIL_TEMPLATES[templateKey] || DEFAULT_EMAIL_TEMPLATES.customPromo),
+    ...(DEFAULT_EMAIL_TEMPLATES[baseTplKey] || DEFAULT_EMAIL_TEMPLATES.customPromo),
     ...template,
   };
 
