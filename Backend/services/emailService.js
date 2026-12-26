@@ -202,6 +202,9 @@ export function createTransporter(settings) {
       user: cfg.user,
       pass: cfg.pass,
     },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
   return { transporter, cfg };
 }
@@ -718,15 +721,39 @@ function buildOrderPdfAttachments(hydratedOrder) {
   return attachments;
 }
 
+const inFlightOrderEmails = new Set();
+
 /**
  * Send Order Payment Verified & Digital Product Delivery Email.
- * Uses an atomic DB lock on `deliveryEmailSentAt` BEFORE calling SMTP so rapid clicks
- * or simultaneous Verify + Status updates can NEVER send duplicate emails.
+ * Uses an in-memory lock while SMTP is in flight and ONLY writes `deliveryEmailSentAt`
+ * AFTER SMTP succeeds — so a failed/timed-out send NEVER falsely shows "Mailed ✓".
  */
 export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
   const settings = (await SiteSetting.findOne()) || {};
   if (!force && (settings.emailEnabled === false || settings.autoEmailOnVerify === false)) {
     return { skipped: true, reason: 'Auto-email disabled' };
+  }
+
+  const orderIdStr = String(order._id);
+  if (inFlightOrderEmails.has(orderIdStr)) {
+    return { skipped: true, reason: 'Email send is already in progress for this order.' };
+  }
+
+  if (!force && order.deliveryEmailSentAt) {
+    return { skipped: true, reason: 'Already sent' };
+  }
+
+  if (force) {
+    // Even on manual force resend, prevent accidental double-clicks within 15 seconds
+    const recentLog = await EmailLog.findOne({
+      orderId: order._id,
+      templateKey: 'orderVerified',
+      status: 'sent',
+      createdAt: { $gt: new Date(Date.now() - 15_000) },
+    }).lean();
+    if (recentLog) {
+      return { skipped: true, reason: 'Email was just sent a few seconds ago.' };
+    }
   }
 
   let recipient = order.deliveryEmail || order.guestEmail || '';
@@ -745,33 +772,7 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
     return { skipped: true, reason: 'No customer email on order' };
   }
 
-  // Atomic lock: only the FIRST caller wins when not forcing resend
-  const lockTimestamp = new Date();
-  if (!force) {
-    const locked = await Order.findOneAndUpdate(
-      { _id: order._id, $or: [{ deliveryEmailSentAt: { $exists: false } }, { deliveryEmailSentAt: null }] },
-      { $set: { deliveryEmailSentAt: lockTimestamp } },
-      { new: true }
-    );
-    if (!locked) {
-      return { skipped: true, reason: 'Already sent (or send in progress)' };
-    }
-    order.deliveryEmailSentAt = lockTimestamp;
-  } else {
-    // Even on manual force resend, prevent accidental double-clicks within 15 seconds
-    const recentLog = await EmailLog.findOne({
-      orderId: order._id,
-      templateKey: 'orderVerified',
-      status: 'sent',
-      createdAt: { $gt: new Date(Date.now() - 15_000) },
-    }).lean();
-    if (recentLog) {
-      return { skipped: true, reason: 'Email was just sent a few seconds ago.' };
-    }
-    await Order.findByIdAndUpdate(order._id, { $set: { deliveryEmailSentAt: lockTimestamp } });
-    order.deliveryEmailSentAt = lockTimestamp;
-  }
-
+  inFlightOrderEmails.add(orderIdStr);
   try {
     await saveCustomerEmail({
       email: recipient,
@@ -809,11 +810,22 @@ export async function sendOrderVerifiedEmail(order, { force = false } = {}) {
       includeCidLogo: fs.existsSync(LOCAL_LOGO_PATH),
     });
 
+    // Only stamp deliveryEmailSentAt AFTER SMTP confirms acceptance
+    const sentAt = new Date();
+    await Order.findByIdAndUpdate(order._id, { $set: { deliveryEmailSentAt: sentAt } });
+    order.deliveryEmailSentAt = sentAt;
+
     return { ...result, hasDummyPdf, attachedCount: pdfAttachments.length };
   } catch (err) {
-    // Roll back lock if SMTP send failed so Admin can retry
-    await Order.findByIdAndUpdate(order._id, { $unset: { deliveryEmailSentAt: 1 } }).catch(() => {});
+    const msg = String(err?.message || 'Send failed');
+    if (/timeout|etimedout|econnrefused|ehostunreach/i.test(msg)) {
+      throw new Error(
+        `SMTP timed out (${msg}). Note: Render Free Tier blocks outbound SMTP ports 465/587 — use a free HTTP email API (Resend/Brevo) or a host that allows SMTP.`
+      );
+    }
     throw err;
+  } finally {
+    inFlightOrderEmails.delete(orderIdStr);
   }
 }
 

@@ -89,7 +89,8 @@ export default function AdminDashboard() {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [funnelData, setFunnelData] = useState(null);
   const [digitalUploading, setDigitalUploading] = useState(false);
-  const [busyOrderActionId, setBusyOrderActionId] = useState(null);
+  const [busyVerifyOrderId, setBusyVerifyOrderId] = useState(null);
+  const [busyEmailOrderId, setBusyEmailOrderId] = useState(null);
 
   // Server-side Search, Sort & Pagination states (thousands-ready)
   const [prodQuery, setProdQuery] = useState({ search: "", category: "", productType: "", status: "", sort: "createdAt:desc", page: 1 });
@@ -542,29 +543,33 @@ export default function AdminDashboard() {
   };
 
   const handleVerifyManualPayment = async (orderId, action) => {
-    if (busyOrderActionId === orderId) return;
-    setBusyOrderActionId(orderId);
+    if (busyVerifyOrderId === orderId) return;
+    setBusyVerifyOrderId(orderId);
     try {
       const res = await adminAPI.verifyManualPayment(orderId, action);
-      toast.success(res.data?.message || (action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected"));
+      if (res.data?.emailStatus === "failed") {
+        toast.warning(res.data?.message || "Payment verified, but email failed to send.");
+      } else {
+        toast.success(res.data?.message || (action === "verify" ? "Transaction verified & order paid!" : "Transaction rejected"));
+      }
       fetchData();
       refreshPendingBadge();
     } catch {
       toast.error("Failed to verify transaction");
     } finally {
-      setBusyOrderActionId(null);
+      setBusyVerifyOrderId(null);
     }
   };
 
   const handleSendOrderEmail = async (ord) => {
     const orderId = typeof ord === "object" ? ord._id : ord;
-    if (busyOrderActionId === orderId) return;
+    if (busyEmailOrderId === orderId) return;
     if (typeof ord === "object" && ord.deliveryEmailSentAt) {
       if (!window.confirm("A delivery email was already sent for this order. Send again?")) {
         return;
       }
     }
-    setBusyOrderActionId(orderId);
+    setBusyEmailOrderId(orderId);
     try {
       const res = await emailAPI.sendOrderEmail(orderId);
       toast.success(res.data?.message || "PDF delivery email sent!");
@@ -572,7 +577,7 @@ export default function AdminDashboard() {
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send email");
     } finally {
-      setBusyOrderActionId(null);
+      setBusyEmailOrderId(null);
     }
   };
 
@@ -1636,11 +1641,11 @@ export default function AdminDashboard() {
                                     <>
                                       <button
                                         type="button"
-                                        disabled={busyOrderActionId === ord._id}
+                                        disabled={busyVerifyOrderId === ord._id}
                                         onClick={() => handleVerifyManualPayment(ord._id, "verify")}
                                         className="px-2 py-0.5 bg-green-600 text-white rounded font-bold hover:bg-green-700 disabled:opacity-50"
                                       >
-                                        {busyOrderActionId === ord._id ? "Verifying..." : "Verify ✓"}
+                                        {busyVerifyOrderId === ord._id ? "Verifying..." : "Verify ✓"}
                                       </button>
                                       <button
                                         type="button"
@@ -1762,7 +1767,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               disabled={
-                                busyOrderActionId === ord._id ||
+                                busyEmailOrderId === ord._id ||
                                 !(ord.deliveryEmail || ord.guestEmail || ord.user?.email)
                               }
                               onClick={() => handleSendOrderEmail(ord)}
@@ -1773,7 +1778,7 @@ export default function AdminDashboard() {
                                   : "No email address on this order"
                               }
                             >
-                              {busyOrderActionId === ord._id ? "Sending..." : "Mail PDF"}
+                              {busyEmailOrderId === ord._id ? "Sending..." : "Mail PDF"}
                             </button>
                             <button
                               onClick={() => setSelectedOrder(ord)}

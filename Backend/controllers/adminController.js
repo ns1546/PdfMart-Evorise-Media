@@ -724,6 +724,7 @@ export const verifyManualPayment = async (req, res) => {
     await order.populate('user', 'name email');
 
     let emailStatus = null;
+    let emailError = '';
     if (action === 'verify') {
       try {
         const er = await sendOrderVerifiedEmail(order);
@@ -731,6 +732,7 @@ export const verifyManualPayment = async (req, res) => {
       } catch (e) {
         console.warn('Auto verify delivery email failed:', e.message);
         emailStatus = 'failed';
+        emailError = e.message || 'Email send failed';
       }
     }
 
@@ -740,9 +742,12 @@ export const verifyManualPayment = async (req, res) => {
         action === 'verify'
           ? emailStatus === 'sent'
             ? 'Payment verified & PDF delivery email sent!'
+            : emailStatus === 'failed'
+            ? `Payment verified, but email failed: ${emailError}`
             : 'Payment verified & order marked paid!'
           : 'Payment marked as rejected',
       emailStatus,
+      emailError,
       order,
     });
   } catch (error) {
