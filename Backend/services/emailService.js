@@ -321,7 +321,8 @@ export function renderBrandedEmailHtml({
     order && Array.isArray(order.items)
       ? order.items
           .map((it, idx) => {
-            const dl = it.digitalFileUrl ? getDirectDownloadUrl(it.digitalFileUrl, baseUrl) : '';
+            const isPh = /dummy\.pdf/i.test(String(it.digitalFileUrl || ''));
+            const dl = !isPh && it.digitalFileUrl ? getDirectDownloadUrl(it.digitalFileUrl, baseUrl) : '';
             return `${idx + 1}. ${it.name} (Qty: ${it.quantity || 1})${dl ? `\n   Download: ${dl}` : ''}`;
           })
           .join('\n')
@@ -330,32 +331,28 @@ export function renderBrandedEmailHtml({
   // Order Items Highlight Card
   let orderItemsBlock = '';
   if (order && Array.isArray(order.items) && order.items.length > 0) {
-    const showDownloads = templateKey === 'orderVerified' || order.isPaid || order.status === 'delivered';
+    const showDownloads = baseTplKey === 'orderVerified' || order.isPaid || order.status === 'delivered';
+    const cardBg = isTransactional ? '#f8fafc' : highlightBg;
+    const cardBorder = isTransactional ? '1px solid #e2e8f0' : '2px solid #f59e0b';
+    const sectionBg = isTransactional ? '#ffffff' : bodyBg;
     const rows = order.items
       .map((item, idx) => {
         const dlUrl = getDirectDownloadUrl(item.digitalFileUrl, baseUrl);
-        const viewUrl = toAbsoluteUrl(item.digitalFileUrl, baseUrl);
-        const imgUrl = toAbsoluteUrl(item.image, baseUrl);
+        const imgUrl = isTransactional ? '' : toAbsoluteUrl(item.image, baseUrl);
         const itemPrice = `${currency} ${Number((item.price || 0) * (item.quantity || 1)).toFixed(2)}`;
         const isPlaceholder = /dummy\.pdf/i.test(String(item.digitalFileUrl || ''));
         const buttons =
-          showDownloads && item.digitalFileUrl
+          showDownloads && item.digitalFileUrl && !isPlaceholder
             ? `<div style="margin-top:8px;">
-                 <a href="${escapeHtml(dlUrl)}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 6px 2px 0;">Download PDF</a>
-                 <a href="${escapeHtml(viewUrl)}" target="_blank" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:8px 16px;border-radius:30px;margin:2px 0;">Open / View Link</a>
-               </div>
-               ${
-                 isPlaceholder
-                   ? `<div style="font-size:11px;color:#b45309;margin-top:4px;">Note: Seller is finalizing your file link — check your Order Portal or WhatsApp if needed.</div>`
-                   : ''
-               }`
+                 <a href="${escapeHtml(dlUrl)}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;padding:7px 14px;border-radius:6px;">Download File</a>
+               </div>`
             : showDownloads
-            ? `<div style="font-size:11px;color:#475569;margin-top:6px;">Open your Order Portal below or message WhatsApp for file access.</div>`
+            ? `<div style="font-size:11px;color:#475569;margin-top:6px;">Available inside your Order Portal below.</div>`
             : '';
 
         return `
           <tr>
-            <td style="padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;background:#ffffff;">
+            <td style="padding:12px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top;background:#ffffff;">
               <table width="100%" cellspacing="0" cellpadding="0" role="presentation">
                 <tr>
                   <td width="28" style="vertical-align:top;padding-right:8px;">
@@ -394,12 +391,12 @@ export function renderBrandedEmailHtml({
 
     orderItemsBlock = `
       <tr>
-        <td align="left" style="padding:10px 20px 26px;background-color:${bodyBg};">
-          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${highlightBg}" style="border-collapse:collapse;background-color:${highlightBg};border:2px solid #f59e0b;border-radius:12px;" role="presentation">
+        <td align="left" style="padding:10px 24px 24px;background-color:${sectionBg};">
+          <table cellpadding="0" cellspacing="0" width="100%" bgcolor="${cardBg}" style="border-collapse:collapse;background-color:${cardBg};border:${cardBorder};border-radius:10px;" role="presentation">
             <tr>
               <td align="center" style="padding:16px 16px 10px;">
-                <div style="font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:800;color:#0f172a;letter-spacing:0.5px;">${highlightTitle}</div>
-                <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;color:#92400e;margin-top:2px;">Order #${escapeHtml(
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:800;color:#0f172a;">${highlightTitle}</div>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:600;color:#475569;margin-top:2px;">Order #${escapeHtml(
                   vars.orderId
                 )} &nbsp;•&nbsp; ${highlightSubtitle}</div>
                 ${trxLine}
@@ -419,7 +416,7 @@ export function renderBrandedEmailHtml({
                 )}</strong></div>
                 <a href="${escapeHtml(
                   vars.portalUrl
-                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;padding:12px 26px;border-radius:30px;font-family:Arial,Helvetica,sans-serif;">${ctaText}</a>
+                )}" target="_blank" style="display:inline-block;background:${accentColor};color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;padding:11px 24px;border-radius:8px;font-family:Arial,Helvetica,sans-serif;">${ctaText}</a>
               </td>
             </tr>
           </table>
@@ -553,7 +550,7 @@ export function renderBrandedEmailHtml({
               <p style="margin:12px 0 0;font-size:14px;line-height:22px;color:#334155;">${bodyText}</p>
             </td>
           </tr>
-          ${orderItemsBlock.replace(new RegExp(escapeHtml(highlightBg), 'g'), effectiveHighlightBg)}
+          ${orderItemsBlock}
           <tr>
             <td style="padding:16px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;font-size:12px;color:#64748b;line-height:18px;">
               <div>${footerNote}</div>
